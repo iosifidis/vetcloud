@@ -4,6 +4,7 @@ import { authAPI } from '../api';
 
 const AuthContext = createContext(null);
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
   return useContext(AuthContext);
 };
@@ -14,7 +15,7 @@ export const AuthProvider = ({ children }) => {
   const parseJwt = (token) => {
     try {
       return JSON.parse(atob(token.split('.')[1]));
-    } catch (e) {
+    } catch {
       return null;
     }
   };
@@ -39,7 +40,7 @@ export const AuthProvider = ({ children }) => {
       : null;
   });
 
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
 
   /**
    * Login: stores access token + refresh token + user data.
@@ -74,7 +75,7 @@ export const AuthProvider = ({ children }) => {
     // Try to revoke server-side (fire and forget)
     try {
       await authAPI.logout();
-    } catch (e) {
+    } catch {
       // Ignore errors — we're logging out regardless
     }
 

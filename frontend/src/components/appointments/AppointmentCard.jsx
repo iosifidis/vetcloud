@@ -1,5 +1,5 @@
 import React from 'react';
-import { getTypeConfig, getStatusConfig } from '../../constants/appointments';
+import { getTypeConfig } from '../../constants/appointments';
 import { formatDateTime } from '../../utils/date';
 import StatusButton from './StatusButton';
 

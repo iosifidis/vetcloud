@@ -21,7 +21,8 @@ RUN CGO_ENABLED=0 GOOS=linux go build -o /vetcloud ./cmd/server
 # Production image
 FROM alpine:3.19
 
-RUN apk add --no-cache ca-certificates tzdata
+RUN apk add --no-cache ca-certificates tzdata && \
+    addgroup -S vetcloud && adduser -S vetcloud -G vetcloud
 
 WORKDIR /app
 
@@ -30,6 +31,9 @@ COPY --from=builder /vetcloud .
 
 # Copy migrations
 COPY db/migrations ./db/migrations
+
+RUN chown -R vetcloud:vetcloud /app
+USER vetcloud
 
 EXPOSE 8080
 

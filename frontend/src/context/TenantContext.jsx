@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import api from '../api/client';
 
 const TenantContext = createContext(null);
@@ -12,9 +12,9 @@ export const TenantProvider = ({ children }) => {
         enabledModules: ['appointments', 'clients', 'patients', 'records', 'users']
     });
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [error] = useState(null);
 
-    const fetchSettings = async () => {
+    const fetchSettings = useCallback(async () => {
         try {
             setLoading(true);
             const response = await api.get('/api/settings/public');
@@ -37,7 +37,7 @@ export const TenantProvider = ({ children }) => {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     const applyTheme = (settings) => {
         const root = document.documentElement;
@@ -62,7 +62,7 @@ export const TenantProvider = ({ children }) => {
 
     useEffect(() => {
         fetchSettings();
-    }, []);
+    }, [fetchSettings]);
 
     // Helper to check if a module is enabled
     const isModuleEnabled = (moduleName) => {
@@ -85,6 +85,7 @@ export const TenantProvider = ({ children }) => {
     );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useTenant = () => {
     const context = useContext(TenantContext);
     if (!context) {
