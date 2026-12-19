@@ -1,8 +1,5 @@
 import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
 
-// CSS Imports
-import "react-big-calendar/lib/css/react-big-calendar.css";
-
 // Page Imports
 import DashboardPage from "./pages/DashboardPage";
 import ClientsPage from './pages/ClientsPage';

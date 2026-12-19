@@ -130,3 +130,41 @@ func TestGenerateRefreshToken(t *testing.T) {
 		t.Errorf("refresh token length = %d, want 64", len(token1))
 	}
 }
+
+func TestHashAndVerifyRefreshToken(t *testing.T) {
+	svc := NewService(testConfig())
+
+	rawToken, err := svc.GenerateRefreshToken()
+	if err != nil {
+		t.Fatalf("GenerateRefreshToken() error: %v", err)
+	}
+
+	hash1, err := svc.HashRefreshToken(rawToken)
+	if err != nil {
+		t.Fatalf("HashRefreshToken() error: %v", err)
+	}
+
+	if hash1 == rawToken {
+		t.Error("refresh token hash should not equal raw token")
+	}
+
+	if len(hash1) != 64 { // SHA-256 hex digest = 64 hex chars
+		t.Errorf("refresh token hash length = %d, want 64", len(hash1))
+	}
+
+	hash2, err := svc.HashRefreshToken(rawToken)
+	if err != nil {
+		t.Fatalf("HashRefreshToken() second call error: %v", err)
+	}
+	if hash1 != hash2 {
+		t.Error("HashRefreshToken() should be deterministic for DB lookup")
+	}
+
+	if err := svc.VerifyRefreshToken(hash1, rawToken); err != nil {
+		t.Errorf("VerifyRefreshToken() with valid token failed: %v", err)
+	}
+
+	if err := svc.VerifyRefreshToken(hash1, "wrong-refresh-token"); err != domain.ErrTokenInvalid {
+		t.Errorf("VerifyRefreshToken() with wrong token = %v, want ErrTokenInvalid", err)
+	}
+}

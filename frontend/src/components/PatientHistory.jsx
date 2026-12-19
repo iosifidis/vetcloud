@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import api from '../context/axiosConfig';
+import api from '../api/client';
 import { format } from 'date-fns';
 
 const PatientHistory = ({ patientId }) => {

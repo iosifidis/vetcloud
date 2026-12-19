@@ -1,12 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../api/client';
 
 const TenantContext = createContext(null);
-
-// Get the base API URL (handles both dev and prod)
-const getApiBaseUrl = () => {
-    return import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
-};
 
 export const TenantProvider = ({ children }) => {
     const [tenantSettings, setTenantSettings] = useState({
@@ -22,9 +17,7 @@ export const TenantProvider = ({ children }) => {
     const fetchSettings = async () => {
         try {
             setLoading(true);
-            const API_BASE_URL = getApiBaseUrl();
-            // Note: We use raw axios here because this runs before login and doesn't need auth
-            const response = await axios.get(`${API_BASE_URL}/settings/public`);
+            const response = await api.get('/api/settings/public');
             
             if (response.data) {
                 setTenantSettings(response.data);

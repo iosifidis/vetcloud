@@ -3,7 +3,7 @@ import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import api from '../context/axiosConfig';
+import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 const API_BASE_URL = '/api';

@@ -2,6 +2,8 @@ package auth
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -118,18 +120,20 @@ func (s *Service) GenerateRefreshToken() (string, error) {
 	return hex.EncodeToString(bytes), nil
 }
 
-// HashRefreshToken hashes a refresh token for storage (using bcrypt).
+// HashRefreshToken hashes a refresh token deterministically using SHA-256 (hex-encoded)
+// for secure storage and direct database lookup.
 func (s *Service) HashRefreshToken(token string) (string, error) {
-	bytes, err := bcrypt.GenerateFromPassword([]byte(token), bcrypt.DefaultCost)
-	if err != nil {
-		return "", fmt.Errorf("hash refresh token: %w", err)
-	}
-	return string(bytes), nil
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:]), nil
 }
 
-// VerifyRefreshToken compares a raw refresh token against its bcrypt hash.
+// VerifyRefreshToken compares a raw refresh token against its SHA-256 hex hash.
 func (s *Service) VerifyRefreshToken(hash, token string) error {
-	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(token)); err != nil {
+	expected, err := s.HashRefreshToken(token)
+	if err != nil {
+		return domain.ErrTokenInvalid
+	}
+	if subtle.ConstantTimeCompare([]byte(hash), []byte(expected)) != 1 {
 		return domain.ErrTokenInvalid
 	}
 	return nil

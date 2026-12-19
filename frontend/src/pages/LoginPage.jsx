@@ -3,6 +3,7 @@ import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTenant } from '../context/TenantContext';
 import { authAPI } from '../api';
+import api from '../api/client';
 
 const LoginPage = () => {
   const [username, setUsername] = useState('');
@@ -55,8 +56,7 @@ const LoginPage = () => {
   };
 
   const handleOIDCLogin = () => {
-    const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
-    window.location.href = `${API_BASE_URL}/api/auth/oidc/login`;
+    window.location.href = `${api.defaults.baseURL}/api/auth/oidc/login`;
   };
 
   if (loading) {

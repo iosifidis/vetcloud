@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import api from '../context/axiosConfig';
+import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import ClientSearchDropdown from '../components/ClientSearchDropdown';
+import ClientSearchDropdown from '../components/appointments/ClientSearchDropdown';
 import MedicalRecordModal from '../components/MedicalRecordModal';
 
 // ============================================

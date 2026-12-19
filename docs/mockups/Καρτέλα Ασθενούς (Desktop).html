@@ -1,0 +1,582 @@
+<!DOCTYPE html><html lang="el"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Καρτέλα Ασθενούς (Μαξ) — VetCare GR</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#00504A',
+        'primary-container': '#CCFBF1',
+        'on-primary-container': '#003733',
+        'secondary': '#10B981',
+        'on-secondary': '#002113',
+        'secondary-container': '#ECFDF5',
+        'on-secondary-container': '#005236',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#653E00',
+        'coral-red': '#EF4444',
+        'on-coral-red': '#181C1C',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'on-surface-variant': '#475569',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'outline': '#94A3B8',
+        'outline-variant': '#E2E8F0',
+        'dark-primary': '#14B8A6',
+        'dark-on-primary': '#042F2E',
+        'dark-primary-hover': '#2DD4BF',
+        'dark-primary-container': '#134E4A',
+        'dark-on-primary-container': '#CCFBF1',
+        'dark-secondary-container': '#064E3B',
+        'dark-on-secondary-container': '#A7F3D0',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FDE68A',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FECACA',
+        'dark-surface': '#0B1120',
+        'dark-on-surface': '#F1F5F9',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-surface-container-lowest': '#111827',
+        'dark-surface-container-low': '#1E293B',
+        'dark-surface-container': '#334155',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface dark:bg-dark-surface text-on-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-state-change">
+  <div class="min-h-[1024px] flex bg-surface dark:bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar (Shell Parity) -->
+    <aside class="w-64 shrink-0 min-h-[1024px] bg-surface-container-lowest dark:bg-dark-surface-container-lowest border-r border-outline-variant dark:border-dark-outline-variant flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-lg">
+        <div class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-md bg-primary dark:bg-dark-primary text-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">pets</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface dark:text-dark-on-surface leading-tight">VetCare GR</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant dark:text-dark-on-surface-variant">Κλινική Αθηνών</span>
+            </div>
+          </div>
+          <button type="button" aria-label="Σύμπτυξη μενού" class="w-8 h-8 rounded flex items-center justify-center text-on-surface-variant dark:text-dark-on-surface-variant hover:bg-surface-container-low dark:hover:bg-dark-surface-container-low">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dock_to_right</span>
+          </button>
+        </div>
+
+        <nav aria-label="Κύρια Πλοήγηση" class="flex flex-col gap-gutter-xs">
+          <a href="#" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-variant dark:text-dark-on-surface-variant hover:bg-surface-container-low dark:hover:bg-dark-surface-container-low hover:text-on-surface dark:hover:text-dark-on-surface font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Πίνακας Ελέγχου</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-variant dark:text-dark-on-surface-variant hover:bg-surface-container-low dark:hover:bg-dark-surface-container-low hover:text-on-surface dark:hover:text-dark-on-surface font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg">Ημερολόγιο</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-variant dark:text-dark-on-surface-variant hover:bg-surface-container-low dark:hover:bg-dark-surface-container-low hover:text-on-surface dark:hover:text-dark-on-surface font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg">Πελάτες</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded bg-primary-container dark:bg-dark-primary-container text-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">clinical_notes</span>
+            <span data-design-text-token="label-lg">Ασθενείς</span>
+          </a>
+          <div class="mt-gutter-md pt-gutter-md border-t border-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="px-gutter-md font-label text-label-sm text-on-surface-variant dark:text-dark-on-surface-variant uppercase">Επεκτάσεις</span>
+            <div class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-dashed border-outline-variant dark:border-dark-outline-variant text-on-surface-variant dark:text-dark-on-surface-variant">
+              <div class="flex items-center gap-gutter-md">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">extension</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Αποθήκη &amp; Τιμολόγια</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-xs rounded bg-surface-container-low dark:bg-dark-surface-container-low">Σύντομα</span>
+            </div>
+          </div>
+          <div class="mt-gutter-sm pt-gutter-sm border-t border-outline-variant dark:border-dark-outline-variant">
+            <a href="#" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-variant dark:text-dark-on-surface-variant hover:bg-surface-container-low dark:hover:bg-dark-surface-container-low hover:text-on-surface dark:hover:text-dark-on-surface font-label text-label-lg">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">manage_accounts</span>
+              <span data-design-text-token="label-lg">Ρυθμίσεις &amp; Χρήστες</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <div class="p-gutter-lg border-t border-outline-variant dark:border-dark-outline-variant">
+        <div class="flex items-center gap-gutter-md p-gutter-sm rounded-lg bg-surface-container-low dark:bg-dark-surface-container-low">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDnTSL_i9sU5esEYrsWjpHfsOz5uM-86rYQ4ojsYRnbnImGCxLLoe9ds6TrnqflS-hoDFPDwTVT25xfkZAwVTrmDo13R7p8_SV1Jvprels6NBXBHUynfNLiSsWIRC8EugK87UX44nHIhuQciQ-p95yYRyn2rf2yyho4OqUYkmk9IUmkwpTK7RZQSApft1lvCDaTj0Z3Et2QiwuVMhqENYa2yBLmPWZ-6JeufxCoTEsfj8fgTghE" alt="Δρ. Ελένη Παπαδοπούλου" class="w-9 h-9 rounded-full object-cover shrink-0 border border-outline-variant dark:border-dark-outline-variant">
+          <div class="min-w-0 flex flex-col">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface dark:text-dark-on-surface truncate">Δρ. Ελένη Παπαδοπούλου</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant dark:text-dark-on-surface-variant">Κτηνίατρος · VET</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Contextual Top Header -->
+      <header class="h-16 bg-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-outline-variant dark:border-dark-outline-variant px-gutter-xl flex items-center justify-between gap-gutter-lg shrink-0">
+        <div class="flex items-center gap-gutter-md">
+          <a href="#" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-outline-variant dark:border-dark-outline-variant text-on-surface-variant dark:text-dark-on-surface-variant hover:bg-surface-container-low dark:hover:bg-dark-surface-container-low hover:text-on-surface dark:hover:text-dark-on-surface font-label text-label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+            <span>Ασθενείς</span>
+          </a>
+          <span class="text-outline-variant dark:text-dark-outline-variant">/</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface dark:text-dark-on-surface">Καρτέλα Ασθενούς: Μαξ</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low dark:bg-dark-surface-container-low text-on-surface-variant dark:text-dark-on-surface-variant flex items-center gap-gutter-xs">
+            <span class="w-2 h-2 rounded-full bg-secondary"></span>
+            Ενεργός Ασθενής
+          </span>
+          <button type="button" onclick="toggleTheme()" aria-label="Εναλλαγή φωτεινού/σκοτεινού θέματος" class="w-9 h-9 rounded border border-outline-variant dark:border-dark-outline-variant bg-surface-container-lowest dark:bg-dark-surface-container-lowest flex items-center justify-center text-on-surface-variant dark:text-dark-on-surface-variant hover:text-on-surface dark:hover:text-dark-on-surface">
+            <span id="theme-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">dark_mode</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-outline-variant dark:border-dark-outline-variant bg-surface-container-lowest dark:bg-dark-surface-container-lowest hover:bg-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-md text-on-surface dark:text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
+            <span>Επεξεργασία</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary dark:bg-dark-primary text-on-primary dark:text-dark-on-primary hover:bg-primary-hover dark:hover:bg-dark-primary-hover font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+            <span>Νέο Ραντεβού</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-xl flex flex-col gap-gutter-lg max-w-[1440px]">
+        <!-- Patient Header Banner -->
+        <section class="bg-surface-container-lowest dark:bg-dark-surface-container-lowest border border-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-xl shadow-sm flex items-start justify-between gap-gutter-xl">
+          <div class="flex items-start gap-gutter-xl">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDeIc-PHgdvDOdpv8kh9DdR2TTiol8tw0u08tRYeAG1_WsZq3sj_1UOwtlVk5T0A4pYOojwsmIetVuT54Ea133o5Ftp-KGDS-fo5mym8nk4hE1YJ1SFhy3kj5HuOE9Y2AQ6jGf1i-CK42EiN6bzNPpPit7k3a3uXVCxFcHmdX5TKXsmItdAngegsrQHGVYN_gw9faP8mLE5427jWNuKXaNkr_ifAADa5CyjuLj0xG_5sBAiBHq9svg" alt="Μαξ" class="w-24 h-24 rounded-xl object-cover border border-outline-variant dark:border-dark-outline-variant shrink-0">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center flex-wrap gap-gutter-sm">
+                <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface dark:text-dark-on-surface">Μαξ</h1>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-primary-container dark:bg-dark-primary-container text-on-primary-container dark:text-dark-on-primary-container">Σκύλος · Golden Retriever</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-secondary-container dark:bg-dark-secondary-container text-on-secondary-container dark:text-dark-on-secondary-container tabular-nums">Στειρωμένο (12/04/2024)</span>
+              </div>
+
+              <div class="flex items-center flex-wrap gap-gutter-lg text-body-md text-on-surface-variant dark:text-dark-on-surface-variant">
+                <span>Φύλο: <strong class="text-on-surface dark:text-dark-on-surface font-medium">Αρσενικό</strong></span>
+                <span class="tabular-nums">Ηλικία: <strong class="text-on-surface dark:text-dark-on-surface font-medium">4 ετών</strong> <span class="font-label text-label-sm px-gutter-xs py-0.5 rounded bg-surface-container-low dark:bg-dark-surface-container-low text-on-surface-variant dark:text-dark-on-surface-variant">(Κατά προσέγγιση)</span></span>
+                <span class="tabular-nums">Βάρος: <strong class="text-on-surface dark:text-dark-on-surface font-medium">29,4 kg</strong></span>
+              </div>
+
+              <div class="flex items-center gap-gutter-sm">
+                <button type="button" onclick="copyMicrochip()" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded bg-surface-container-low dark:bg-dark-surface-container-low border border-outline-variant dark:border-dark-outline-variant hover:border-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-title-md text-primary dark:text-dark-primary" aria-hidden="true">qr_code_2</span>
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface dark:text-dark-on-surface tabular-nums">Microchip: 900118000452910</span>
+                  <span class="material-symbols-outlined text-body-lg text-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">content_copy</span>
+                </button>
+                <span id="copy-feedback" class="hidden font-label text-label-sm text-on-secondary-container dark:text-dark-on-secondary-container bg-secondary-container dark:bg-dark-secondary-container px-gutter-sm py-gutter-xs rounded-full">Αντιγράφηκε!</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Owner Link Card -->
+          <a href="#" class="min-w-[280px] p-gutter-md rounded-lg bg-surface dark:bg-dark-surface border border-outline-variant dark:border-dark-outline-variant hover:border-primary dark:hover:border-dark-primary transition-colors duration-state-change flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant dark:text-dark-on-surface-variant uppercase">Ιδιοκτήτης</span>
+              <span class="material-symbols-outlined text-title-md text-primary dark:text-dark-primary" aria-hidden="true">open_in_new</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface dark:text-dark-on-surface">Γιώργος Παπαδόπουλος</span>
+            <div class="flex items-center gap-gutter-md text-body-sm text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+              <span>694 512 8830</span>
+              <span>·</span>
+              <span class="font-mono text-mono-sm">ΑΦΜ 124859302</span>
+            </div>
+          </a>
+        </section>
+
+        <!-- Critical Medical Alerts Bar -->
+        <section aria-label="Κρίσιμες Ιατρικές Ειδοποιήσεις" class="bg-error-container dark:bg-dark-error-container border border-error dark:border-dark-error rounded-lg px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md flex-wrap">
+          <div class="flex items-center flex-wrap gap-gutter-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-error-container dark:text-dark-on-error-container flex items-center gap-gutter-xs mr-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">emergency</span>
+              Κρίσιμες Ειδοποιήσεις:
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-error dark:bg-dark-error text-on-error dark:text-dark-on-error font-label text-label-md">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">warning</span>
+              <span>Αλλεργία στην Πενικιλίνη</span>
+              <button type="button" aria-label="Αφαίρεση ειδοποίησης" class="ml-1 hover:opacity-80">×</button>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-error dark:bg-dark-error text-on-error dark:text-dark-on-error font-label text-label-md">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">warning</span>
+              <span>Επιθετικό ζώο (Ωτοσκόπηση)</span>
+              <button type="button" aria-label="Αφαίρεση ειδοποίησης" class="ml-1 hover:opacity-80">×</button>
+            </span>
+          </div>
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-surface-container-lowest dark:bg-dark-surface-container-lowest border border-error dark:border-dark-error text-error dark:text-dark-error hover:bg-surface dark:hover:bg-dark-surface font-label text-label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_alert</span>
+            <span>+ Προσθήκη Ειδοποίησης</span>
+          </button>
+        </section>
+
+        <!-- Extensible Tabs -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="flex flex-col gap-gutter-lg">
+          <div role="tablist" aria-label="Καρτέλα Ασθενούς" class="flex items-center gap-gutter-xl border-b border-outline-variant dark:border-dark-outline-variant">
+            <button role="tab" id="tab-soap" aria-selected="false" aria-controls="panel-soap" onclick="switchTab(&#39;soap&#39;)" class="pb-gutter-md border-b-2 border-transparent text-on-surface-variant dark:text-dark-on-surface-variant hover:text-on-surface dark:hover:text-dark-on-surface font-label text-label-lg whitespace-nowrap">
+              Ιατρικό Ιστορικό (SOAP)
+            </button>
+            <button role="tab" id="tab-vaccines" aria-selected="true" aria-controls="panel-vaccines" onclick="switchTab(&#39;vaccines&#39;)" class="pb-gutter-md border-b-2 border-primary dark:border-dark-primary text-primary dark:text-dark-primary font-label text-label-lg whitespace-nowrap">
+              Εμβολιασμοί &amp; Θεραπείες
+            </button>
+            <button role="tab" id="tab-identity" aria-selected="false" aria-controls="panel-identity" onclick="switchTab(&#39;identity&#39;)" class="pb-gutter-md border-b-2 border-transparent text-on-surface-variant dark:text-dark-on-surface-variant hover:text-on-surface dark:hover:text-dark-on-surface font-label text-label-lg whitespace-nowrap">
+              Στοιχεία Ταυτοποίησης
+            </button>
+            <span class="pb-gutter-md border-b-2 border-transparent text-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md whitespace-nowrap flex items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">biotech</span>
+              Εργαστηριακές (Σύντομα)
+            </span>
+          </div>
+
+          <!-- Tab Panel 1: SOAP Split View (Hidden by default so Vaccinations tab is featured) -->
+          <div role="tabpanel" id="panel-soap" aria-labelledby="tab-soap" class="hidden grid grid-cols-12 gap-gutter-xl items-start">
+            <section class="col-span-5 bg-surface-container-lowest dark:bg-dark-surface-container-lowest border border-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between">
+                <h2 class="font-title text-title-lg text-on-surface dark:text-dark-on-surface">Νέα Εγγραφή SOAP</h2>
+                <span class="font-mono text-mono-sm text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">09/12/2026</span>
+              </header>
+              <form class="flex flex-col gap-gutter-md">
+                <textarea rows="2" class="rounded border-outline-variant dark:border-dark-outline-variant bg-surface dark:bg-dark-surface font-body text-body-md text-on-surface dark:text-dark-on-surface">S: Ήπιος κνησμός στο δεξί αυτί τις τελευταίες 3 ημέρες.</textarea>
+                <textarea rows="2" class="rounded border-outline-variant dark:border-dark-outline-variant bg-surface dark:bg-dark-surface font-body text-body-md text-on-surface dark:text-dark-on-surface">O: Θερμοκρασία 38,5°C · Βάρος 29,4 kg · Ερυθρότητα δεξιού ακουστικού πόρου.</textarea>
+                <input type="text" value="A: Εξωτερική ωτίτιδα (Malassezia spp.)" class="rounded border-outline-variant dark:border-dark-outline-variant bg-surface dark:bg-dark-surface font-body text-body-md text-on-surface dark:text-dark-on-surface">
+                <textarea rows="2" class="rounded border-outline-variant dark:border-dark-outline-variant bg-surface dark:bg-dark-surface font-body text-body-md text-on-surface dark:text-dark-on-surface">P: Καθαρισμός ωτός + Ωτικές σταγόνες x2/ημέρα για 10 ημέρες.</textarea>
+                <button type="button" class="self-end px-gutter-lg py-gutter-sm rounded bg-primary dark:bg-dark-primary text-on-primary dark:text-dark-on-primary font-label text-label-lg">Αποθήκευση Εγγραφής</button>
+              </form>
+            </section>
+            <section class="col-span-7 flex flex-col gap-gutter-md">
+              <article class="bg-surface-container-lowest dark:bg-dark-surface-container-lowest border border-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm">
+                <div class="flex justify-between mb-gutter-sm">
+                  <span class="font-mono text-mono-md text-primary dark:text-dark-primary tabular-nums">18/10/2026 · Ετήσιος Εμβολιασμός</span>
+                  <span class="font-body text-body-sm text-on-surface-variant dark:text-dark-on-surface-variant">Δρ. Ε. Παπαδοπούλου</span>
+                </div>
+                <p class="font-body text-body-sm text-on-surface-variant dark:text-dark-on-surface-variant">Κλινικά υγιής. Χορήγηση DHPPi + Λύσσα.</p>
+              </article>
+            </section>
+          </div>
+
+          <!-- Tab Panel 2: Εμβολιασμοί & Θεραπείες (ACTIVE) -->
+          <div role="tabpanel" id="panel-vaccines" aria-labelledby="tab-vaccines" class="flex flex-col gap-gutter-xl">
+            <!-- Top Action & Status Bar -->
+            <div class="flex items-center justify-between gap-gutter-md flex-wrap">
+              <div class="flex items-center gap-gutter-md">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface dark:text-dark-on-surface">Πρόγραμμα Εμβολιασμών</h2>
+                <span class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-secondary-container dark:bg-dark-secondary-container text-on-secondary-container dark:text-dark-on-secondary-container">Ενεργή κάλυψη</span>
+                <span class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-warning-container dark:bg-dark-warning-container text-on-warning-container dark:text-dark-on-warning-container tabular-nums">1 επερχόμενη δόση</span>
+              </div>
+              <button type="button" onclick="toggleVaccineDrawer(true)" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary dark:bg-dark-primary text-on-primary dark:text-dark-on-primary hover:bg-primary-hover dark:hover:bg-dark-primary-hover font-label text-label-lg whitespace-nowrap">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">vaccines</span>
+                <span>+ Νέος Εμβολιασμός / Θεραπεία</span>
+              </button>
+            </div>
+
+            <!-- Vaccinations Table -->
+            <div class="bg-surface-container-lowest dark:bg-dark-surface-container-lowest border border-outline-variant dark:border-dark-outline-variant rounded-lg shadow-sm overflow-hidden">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-surface-container-low dark:bg-dark-surface-container-low border-b border-outline-variant dark:border-dark-outline-variant">
+                  <tr>
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant dark:text-dark-on-surface-variant">Εμβόλιο</th>
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant dark:text-dark-on-surface-variant">Αρ. Παρτίδας (Lot)</th>
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant dark:text-dark-on-surface-variant">Ημ. Χορήγησης</th>
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant dark:text-dark-on-surface-variant">Επόμενη Δόση</th>
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant dark:text-dark-on-surface-variant">Κτηνίατρος</th>
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant dark:text-dark-on-surface-variant">Κατάσταση</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant dark:divide-dark-outline-variant">
+                  <tr class="hover:bg-surface dark:hover:bg-dark-surface transition-colors">
+                    <td class="px-gutter-lg py-gutter-md font-title text-title-md text-on-surface dark:text-dark-on-surface">Πολυδύναμο Σκύλου (DHPPi + L)</td>
+                    <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">VAC-26-8841</td>
+                    <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">18/10/2026</td>
+                    <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface dark:text-dark-on-surface tabular-nums">18/10/2027</td>
+                    <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-variant dark:text-dark-on-surface-variant">Δρ. Ελένη Παπαδοπούλου</td>
+                    <td class="px-gutter-lg py-gutter-md">
+                      <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-secondary-container dark:bg-dark-secondary-container text-on-secondary-container dark:text-dark-on-secondary-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> Ενεργό
+                      </span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface dark:hover:bg-dark-surface transition-colors">
+                    <td class="px-gutter-lg py-gutter-md font-title text-title-md text-on-surface dark:text-dark-on-surface">Αντιλυσσικό (Rabies)</td>
+                    <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">RAB-26-1092</td>
+                    <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">18/10/2026</td>
+                    <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface dark:text-dark-on-surface tabular-nums">18/10/2027</td>
+                    <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-variant dark:text-dark-on-surface-variant">Δρ. Ελένη Παπαδοπούλου</td>
+                    <td class="px-gutter-lg py-gutter-md">
+                      <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-secondary-container dark:bg-dark-secondary-container text-on-secondary-container dark:text-dark-on-secondary-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> Ενεργό
+                      </span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface dark:hover:bg-dark-surface transition-colors">
+                    <td class="px-gutter-lg py-gutter-md font-title text-title-md text-on-surface dark:text-dark-on-surface">Λεϊσμανίαση (Leishmania)</td>
+                    <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">LEI-25-4410</td>
+                    <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">20/12/2025</td>
+                    <td class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface dark:text-dark-on-surface tabular-nums">20/12/2026</td>
+                    <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-variant dark:text-dark-on-surface-variant">Δρ. Νίκος Γεωργίου</td>
+                    <td class="px-gutter-lg py-gutter-md">
+                      <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-warning-container dark:bg-dark-warning-container text-on-warning-container dark:text-dark-on-warning-container whitespace-nowrap">
+                        Προσεχώς (11 ημ.)
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Active Treatments & Antiparasitic Protocols -->
+            <section class="flex flex-col gap-gutter-md">
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface dark:text-dark-on-surface">Ενεργές Θεραπείες &amp; Αποπαρασίτωση</h3>
+              <div class="grid grid-cols-2 gap-gutter-lg items-stretch">
+                <article class="bg-surface-container-lowest dark:bg-dark-surface-container-lowest border border-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+                  <header class="flex items-start justify-between gap-gutter-sm">
+                    <div class="flex flex-col gap-0.5">
+                      <span class="font-title text-title-md text-on-surface dark:text-dark-on-surface">Ωτικές Σταγόνες (Εξωτερική Ωτίτιδα)</span>
+                      <span class="font-body text-body-sm text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">09/12/2026 – 19/12/2026 (10 ημέρες)</span>
+                    </div>
+                    <span class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-primary-container dark:bg-dark-primary-container text-on-primary-container dark:text-dark-on-primary-container whitespace-nowrap">Σε εξέλιξη</span>
+                  </header>
+                  <p class="font-body text-body-md text-on-surface-variant dark:text-dark-on-surface-variant">2 σταγόνες στο δεξί αυτί x2 ημερησίως. Σημείωση: Χωρίς πενικιλίνη λόγω αλλεργίας.</p>
+                </article>
+
+                <article class="bg-surface-container-lowest dark:bg-dark-surface-container-lowest border border-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+                  <header class="flex items-start justify-between gap-gutter-sm">
+                    <div class="flex flex-col gap-0.5">
+                      <span class="font-title text-title-md text-on-surface dark:text-dark-on-surface">Ενδοπαρασίτωση &amp; Εξωπαρασίτωση</span>
+                      <span class="font-body text-body-sm text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Χορήγηση: 01/12/2026 · Επόμενη: 01/03/2027</span>
+                    </div>
+                    <span class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-secondary-container dark:bg-dark-secondary-container text-on-secondary-container dark:text-dark-on-secondary-container whitespace-nowrap">Ολοκληρώθηκε</span>
+                  </header>
+                  <p class="font-body text-body-md text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Δισκίο Milbemycin / Praziquantel (δόση για 29,4 kg) + Αμπούλα εξωπαρασίτων.</p>
+                </article>
+              </div>
+            </section>
+          </div>
+
+          <!-- Tab Panel 3: Identity (Hidden by default) -->
+          <div role="tabpanel" id="panel-identity" aria-labelledby="tab-identity" class="hidden bg-surface-container-lowest dark:bg-dark-surface-container-lowest border border-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-xl shadow-sm">
+            <h2 class="font-title text-title-lg text-on-surface dark:text-dark-on-surface mb-gutter-md">Στοιχεία Ταυτοποίησης &amp; Βιβλιάριο</h2>
+            <p class="font-body text-body-md text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Αρ. Microchip: 900118000452910 · Ευρωπαϊκό Διαβατήριο: GR-01-449201.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Slide-over Drawer: Καταχώρηση Εμβολίου / Θεραπείας -->
+  <div id="vaccine-drawer" role="dialog" aria-modal="true" aria-labelledby="vaccine-drawer-title" class="fixed inset-0 z-40 flex justify-end">
+    <div onclick="toggleVaccineDrawer(false)" class="fixed inset-0 bg-on-surface/40 dark:bg-dark-surface/70"></div>
+    <aside class="relative z-50 w-[480px] max-w-full bg-surface-container-lowest dark:bg-dark-surface-container-lowest border-l border-outline-variant dark:border-dark-outline-variant shadow-xl flex flex-col justify-between min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Drawer Header -->
+      <div class="px-gutter-xl py-gutter-lg border-b border-outline-variant dark:border-dark-outline-variant flex items-start justify-between gap-gutter-md">
+        <div class="flex flex-col gap-0.5">
+          <h2 id="vaccine-drawer-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface dark:text-dark-on-surface">Καταχώρηση Εμβολίου / Θεραπείας</h2>
+          <p class="font-body text-body-sm text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Ασθενής: Μαξ · Golden Retriever (29,4 kg)</p>
+        </div>
+        <button type="button" onclick="toggleVaccineDrawer(false)" aria-label="Κλείσιμο φόρμας" class="w-8 h-8 rounded flex items-center justify-center text-on-surface-variant dark:text-dark-on-surface-variant hover:bg-surface-container dark:hover:bg-dark-surface-container">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Drawer Body -->
+      <form onsubmit="event.preventDefault(); toggleVaccineDrawer(false);" class="flex-1 px-gutter-xl py-gutter-lg flex flex-col gap-gutter-md">
+        <!-- Allergy Safety Reminder -->
+        <div class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-error-container dark:bg-dark-error-container border border-error dark:border-dark-error text-on-error-container dark:text-dark-on-error-container">
+          <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">warning</span>
+          <span class="font-label text-label-md">Προσοχή: Γνωστή αλλεργία στην Πενικιλίνη</span>
+        </div>
+
+        <!-- Category Segmented Control -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface dark:text-dark-on-surface">Τύπος Καταχώρησης</span>
+          <div class="grid grid-cols-3 gap-gutter-xs p-gutter-xs rounded bg-surface-container-low dark:bg-dark-surface-container-low border border-outline-variant dark:border-dark-outline-variant">
+            <button type="button" onclick="selectRecordType(this)" class="record-type-btn py-gutter-xs px-gutter-sm rounded bg-surface-container-lowest dark:bg-dark-surface-container-lowest text-primary dark:text-dark-primary shadow-sm font-label text-label-md truncate">Εμβολιασμός</button>
+            <button type="button" onclick="selectRecordType(this)" class="record-type-btn py-gutter-xs px-gutter-sm rounded text-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md truncate">Θεραπεία</button>
+            <button type="button" onclick="selectRecordType(this)" class="record-type-btn py-gutter-xs px-gutter-sm rounded text-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md truncate">Αποπαρασίτωση</button>
+          </div>
+        </div>
+
+        <!-- Product / Vaccine Name -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="vaccine-product" class="font-label text-label-md text-on-surface dark:text-dark-on-surface">Σκεύασμα / Εμβόλιο</label>
+          <input id="vaccine-product" type="text" value="Λεϊσμανίαση (Leishmania)" class="w-full px-gutter-md py-gutter-sm rounded border border-outline dark:border-dark-outline bg-surface-container-lowest dark:bg-dark-surface-container-lowest font-body text-body-md text-on-surface dark:text-dark-on-surface focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-dark-primary focus:border-primary dark:focus:border-dark-primary">
+        </div>
+
+        <!-- Batch / Lot & Dosage Row -->
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="vaccine-lot" class="font-label text-label-md text-on-surface dark:text-dark-on-surface">Αρ. Παρτίδας (Lot)</label>
+            <input id="vaccine-lot" type="text" value="LEI-26-5104" class="w-full px-gutter-md py-gutter-sm rounded border border-outline dark:border-dark-outline bg-surface-container-lowest dark:bg-dark-surface-container-lowest font-mono text-mono-md text-on-surface dark:text-dark-on-surface tabular-nums focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-dark-primary focus:border-primary dark:focus:border-dark-primary">
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="vaccine-dose" class="font-label text-label-md text-on-surface dark:text-dark-on-surface">Δοσολογία &amp; Οδός</label>
+            <input id="vaccine-dose" type="text" value="1 ml · Υποδόρια (SC)" class="w-full px-gutter-md py-gutter-sm rounded border border-outline dark:border-dark-outline bg-surface-container-lowest dark:bg-dark-surface-container-lowest font-body text-body-md text-on-surface dark:text-dark-on-surface focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-dark-primary focus:border-primary dark:focus:border-dark-primary">
+          </div>
+        </div>
+
+        <!-- Dates Row -->
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="vaccine-date" class="font-label text-label-md text-on-surface dark:text-dark-on-surface">Ημ. Χορήγησης</label>
+            <input id="vaccine-date" type="date" value="2026-12-09" class="w-full px-gutter-md py-gutter-sm rounded border border-outline dark:border-dark-outline bg-surface-container-lowest dark:bg-dark-surface-container-lowest font-body text-body-md text-on-surface dark:text-dark-on-surface tabular-nums focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-dark-primary focus:border-primary dark:focus:border-dark-primary">
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="vaccine-next-date" class="font-label text-label-md text-on-surface dark:text-dark-on-surface">Επόμενη Δόση</label>
+            <input id="vaccine-next-date" type="date" value="2027-12-09" class="w-full px-gutter-md py-gutter-sm rounded border border-outline dark:border-dark-outline bg-surface-container-lowest dark:bg-dark-surface-container-lowest font-body text-body-md text-on-surface dark:text-dark-on-surface tabular-nums focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-dark-primary focus:border-primary dark:focus:border-dark-primary">
+          </div>
+        </div>
+
+        <!-- Attending Veterinarian -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="vaccine-vet" class="font-label text-label-md text-on-surface dark:text-dark-on-surface">Υπεύθυνος Κτηνίατρος</label>
+          <select id="vaccine-vet" class="w-full px-gutter-md py-gutter-sm rounded border border-outline dark:border-dark-outline bg-surface-container-lowest dark:bg-dark-surface-container-lowest font-body text-body-md text-on-surface dark:text-dark-on-surface focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-dark-primary focus:border-primary dark:focus:border-dark-primary">
+            <option selected>Δρ. Ελένη Παπαδοπούλου (VET)</option>
+            <option>Δρ. Νίκος Γεωργίου (VET)</option>
+          </select>
+        </div>
+
+        <!-- Clinical Notes -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="vaccine-notes" class="font-label text-label-md text-on-surface dark:text-dark-on-surface">Κλινικές Σημειώσεις</label>
+          <textarea id="vaccine-notes" rows="2" placeholder="Παρατηρήσεις, αντίδραση στο σημείο έγχυσης ή οδηγίες..." class="w-full px-gutter-md py-gutter-sm rounded border border-outline dark:border-dark-outline bg-surface-container-lowest dark:bg-dark-surface-container-lowest font-body text-body-md text-on-surface dark:text-dark-on-surface focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-dark-primary focus:border-primary dark:focus:border-dark-primary">Ετήσια αναμνηστική δόση. Καλή ανοχή χωρίς τοπική αντίδραση.</textarea>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="mt-auto pt-gutter-lg border-t border-outline-variant dark:border-dark-outline-variant flex items-center justify-end gap-gutter-sm">
+          <button type="button" onclick="toggleVaccineDrawer(false)" class="px-gutter-lg py-gutter-sm rounded border border-outline dark:border-dark-outline text-on-surface dark:text-dark-on-surface hover:bg-surface-container dark:hover:bg-dark-surface-container font-label text-label-lg">
+            Ακύρωση
+          </button>
+          <button type="submit" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary dark:bg-dark-primary text-on-primary dark:text-dark-on-primary hover:bg-primary-hover dark:hover:bg-dark-primary-hover font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">check</span>
+            <span>Αποθήκευση Εγγραφής</span>
+          </button>
+        </div>
+      </form>
+    </aside>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      html.classList.toggle('dark');
+      if (icon) icon.textContent = html.classList.contains('dark') ? 'light_mode' : 'dark_mode';
+    }
+    function copyMicrochip() {
+      const fb = document.getElementById('copy-feedback');
+      fb.classList.remove('hidden');
+      setTimeout(() => fb.classList.add('hidden'), 2000);
+    }
+    function switchTab(id) {
+      ['soap', 'vaccines', 'identity'].forEach(t => {
+        const tab = document.getElementById('tab-' + t);
+        const panel = document.getElementById('panel-' + t);
+        if (t === id) {
+          tab.setAttribute('aria-selected', 'true');
+          tab.classList.add('border-primary', 'dark:border-dark-primary', 'text-primary', 'dark:text-dark-primary');
+          tab.classList.remove('border-transparent', 'text-on-surface-variant', 'dark:text-dark-on-surface-variant');
+          panel.classList.remove('hidden');
+        } else {
+          tab.setAttribute('aria-selected', 'false');
+          tab.classList.remove('border-primary', 'dark:border-dark-primary', 'text-primary', 'dark:text-dark-primary');
+          tab.classList.add('border-transparent', 'text-on-surface-variant', 'dark:text-dark-on-surface-variant');
+          panel.classList.add('hidden');
+        }
+      });
+    }
+    function toggleVaccineDrawer(open) {
+      const drawer = document.getElementById('vaccine-drawer');
+      if (!drawer) return;
+      drawer.classList.toggle('hidden', !open);
+    }
+    function selectRecordType(btn) {
+      document.querySelectorAll('.record-type-btn').forEach(b => {
+        b.classList.remove('bg-surface-container-lowest', 'dark:bg-dark-surface-container-lowest', 'text-primary', 'dark:text-dark-primary', 'shadow-sm');
+        b.classList.add('text-on-surface-variant', 'dark:text-dark-on-surface-variant');
+      });
+      btn.classList.add('bg-surface-container-lowest', 'dark:bg-dark-surface-container-lowest', 'text-primary', 'dark:text-dark-primary', 'shadow-sm');
+      btn.classList.remove('text-on-surface-variant', 'dark:text-dark-on-surface-variant');
+    }
+  </script>
+
+
+</body></html>

@@ -269,8 +269,8 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 	//
 	// INTERIM SOLUTION: We pass user info in the refresh request body.
 
-	// Look up by raw token stored in DB
-	storedToken, err := h.getQueries(r).GetRefreshToken(r.Context(), req.RefreshToken)
+	// Look up by SHA-256 token hash in DB
+	storedToken, err := h.getQueries(r).GetRefreshToken(r.Context(), tokenHash)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			middleware.RespondJSON(w, http.StatusUnauthorized, middleware.ErrorResponse{
@@ -286,7 +286,7 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Revoke old token (rotation)
-	_ = h.getQueries(r).RevokeRefreshToken(r.Context(), req.RefreshToken)
+	_ = h.getQueries(r).RevokeRefreshToken(r.Context(), tokenHash)
 
 	// Look up user
 	user, err := h.getQueries(r).GetUserByID(r.Context(), storedToken.UserID)
@@ -359,10 +359,15 @@ func (h *Handler) generateTokenPair(r *http.Request, userID int64, username, rol
 		return "", "", err
 	}
 
-	// Store refresh token in DB (store raw token for lookup)
+	// Hash refresh token with SHA-256 before storing in DB
+	tokenHash, err := h.auth.HashRefreshToken(refreshToken)
+	if err != nil {
+		return "", "", err
+	}
+
 	_, err = h.getQueries(r).CreateRefreshToken(r.Context(), db.CreateRefreshTokenParams{
 		UserID:    userID,
-		TokenHash: refreshToken, // Store raw for direct lookup
+		TokenHash: tokenHash,
 		ExpiresAt: pgtype.Timestamptz{
 			Time:  time.Now().Add(h.cfg.RefreshTokenDuration),
 			Valid: true,
