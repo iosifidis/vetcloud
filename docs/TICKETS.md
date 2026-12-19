@@ -5,7 +5,7 @@
   - Consolidate `context/axiosConfig.js` into `api/client.js`, fix `TenantContext.jsx` base URL mismatch, remove duplicated `ClientSearchDropdown` and `react-big-calendar`.
   - Hash refresh tokens with SHA-256 in `backend-go/internal/auth`.
   - Align Go version in `backend-go/Dockerfile` (`golang:1.25-alpine`).
-- [ ] **TICKET-02: VetCare GR Design System, Dark Mode & Vitest Setup**
+- [x] **TICKET-02: VetCare GR Design System, Dark Mode & Vitest Setup**
   - Configure `tailwind.config.js` (`darkMode: 'class'`, VetCare GR colors, `Inter` & `Source Code Pro`).
   - Create `ThemeContext` (persisted in `localStorage`) + reusable touch-first UI primitives (`Button`, `Input`, `Badge`, `Card`, `BottomSheetModal` with `rounded-xl`/`rounded-full` and `min-h-[48px]`).
   - Set up Vitest + React Testing Library in `frontend/`.
