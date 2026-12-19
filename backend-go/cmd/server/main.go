@@ -29,6 +29,7 @@ import (
 	"github.com/iosifidis/vetcloud/internal/settings"
 	"github.com/iosifidis/vetcloud/internal/tenant"
 	"github.com/iosifidis/vetcloud/internal/user"
+	"github.com/iosifidis/vetcloud/internal/vaccination"
 )
 
 func main() {
@@ -129,6 +130,7 @@ func main() {
 	user.RegisterRoutes(r, cfg, pool, authSvc)
 	search.RegisterRoutes(r, pool, authSvc)
 	resource.RegisterRoutes(r, pool, authSvc)
+	vaccination.RegisterRoutes(r, pool, authSvc)
 
 	// Register settings and OIDC handlers
 	settings.RegisterRoutes(r, settingsSvc, authSvc)

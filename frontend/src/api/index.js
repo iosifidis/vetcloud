@@ -104,3 +104,14 @@ export const searchAPI = {
 export const resourcesAPI = {
   list: () => api.get('/api/resources'),
 };
+
+/**
+ * Vaccinations & Preventive Care API calls.
+ */
+export const vaccinationsAPI = {
+  list: (params) => api.get('/api/vaccinations', { params }),
+  listByPatient: (patientId) => api.get(`/api/vaccinations/patient/${patientId}`),
+  create: (data) => api.post('/api/vaccinations', data),
+  update: (id, data) => api.put(`/api/vaccinations/${id}`, data),
+  delete: (id) => api.delete(`/api/vaccinations/${id}`),
+};

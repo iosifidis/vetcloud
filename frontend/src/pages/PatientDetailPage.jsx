@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { alertsAPI, clientsAPI, medicalRecordsAPI, patientsAPI } from '../api';
+import { alertsAPI, clientsAPI, medicalRecordsAPI, patientsAPI, vaccinationsAPI } from '../api';
 import { PatientForm } from '../components/patients';
 import { Badge, BottomSheetModal, Button, Card, Input } from '../components/ui';
 
@@ -78,6 +78,7 @@ const PatientDetailPage = () => {
   const [owner, setOwner] = useState(null);
   const [alerts, setAlerts] = useState([]);
   const [records, setRecords] = useState([]);
+  const [vaccinations, setVaccinations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -100,20 +101,35 @@ const PatientDetailPage = () => {
   const [editForm, setEditForm] = useState({});
   const [savingPatient, setSavingPatient] = useState(false);
 
+  // Add Vaccination modal state
+  const [isVacModalOpen, setIsVacModalOpen] = useState(false);
+  const [vacForm, setVacForm] = useState({
+    productName: '',
+    category: 'VACCINE',
+    lotNumber: '',
+    doseRoute: '',
+    administeredAt: new Date().toISOString().slice(0, 10),
+    nextDueAt: '',
+    notes: '',
+  });
+  const [savingVac, setSavingVac] = useState(false);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const [patientRes, alertsRes, recordsRes] = await Promise.all([
+      const [patientRes, alertsRes, recordsRes, vacRes] = await Promise.all([
         patientsAPI.getById(id),
         alertsAPI.listByPatient(id),
         medicalRecordsAPI.listByPatient(id),
+        vaccinationsAPI.listByPatient(id),
       ]);
 
       const p = patientRes.data;
       setPatient(p);
       setAlerts(Array.isArray(alertsRes.data) ? alertsRes.data : []);
       setRecords(Array.isArray(recordsRes.data) ? recordsRes.data : []);
+      setVaccinations(Array.isArray(vacRes.data) ? vacRes.data : []);
 
       if (p?.clientId) {
         try {
@@ -225,6 +241,38 @@ const PatientDetailPage = () => {
       setIsEditModalOpen(false);
     } finally {
       setSavingPatient(false);
+    }
+  };
+
+  const handleCreateVaccination = async (e) => {
+    e.preventDefault();
+    if (!vacForm.productName.trim() || !vacForm.administeredAt) return;
+    setSavingVac(true);
+    try {
+      await vaccinationsAPI.create({
+        patientId: Number(id),
+        productName: vacForm.productName.trim(),
+        category: vacForm.category,
+        lotNumber: vacForm.lotNumber.trim(),
+        doseRoute: vacForm.doseRoute.trim(),
+        administeredAt: vacForm.administeredAt,
+        nextDueAt: vacForm.nextDueAt || '',
+        notes: vacForm.notes.trim(),
+      });
+      const res = await vaccinationsAPI.listByPatient(id);
+      setVaccinations(Array.isArray(res.data) ? res.data : []);
+      setIsVacModalOpen(false);
+      setVacForm({
+        productName: '',
+        category: 'VACCINE',
+        lotNumber: '',
+        doseRoute: '',
+        administeredAt: new Date().toISOString().slice(0, 10),
+        nextDueAt: '',
+        notes: '',
+      });
+    } finally {
+      setSavingVac(false);
     }
   };
 
@@ -574,15 +622,57 @@ const PatientDetailPage = () => {
         </div>
       )}
 
-      {/* Tab 2: Vaccinations & Treatments (Phase B Placeholder) */}
+      {/* Tab 2: Vaccinations & Treatments */}
       {activeTab === 'vaccinations' && (
-        <Card className="text-center py-10 space-y-2">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-            Εμβολιασμοί & Προληπτική Φροντίδα
-          </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-            Η διαχείριση εμβολιασμών, παρτίδων (Lot), αποπαρασιτώσεων και αυτόματων υπενθυμίσεων θα είναι διαθέσιμη στην επόμενη φάση (TICKET-09).
-          </p>
+        <Card className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              Εμβολιασμοί & Θεραπείες
+            </h2>
+            <Button pill size="sm" onClick={() => setIsVacModalOpen(true)}>
+              + Νέος Εμβολιασμός / Θεραπεία
+            </Button>
+          </div>
+
+          {vaccinations.length === 0 ? (
+            <p className="text-sm text-slate-500 dark:text-slate-400 py-6 text-center">
+              Δεν υπάρχουν καταχωρημένοι εμβολιασμοί ή αγωγές για αυτόν τον ασθενή.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {vaccinations.map((v) => {
+                const badgeVariant =
+                  v.status === 'OVERDUE' ? 'danger' : v.status === 'DUE_SOON' ? 'warning' : 'success';
+                const statusLabel =
+                  v.status === 'OVERDUE'
+                    ? 'Εκπρόθεσμο'
+                    : v.status === 'DUE_SOON'
+                      ? 'Λήγει Σύντομα'
+                      : 'Ενεργό';
+
+                return (
+                  <div
+                    key={v.id}
+                    className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-sm text-slate-900 dark:text-white">
+                          {v.productName}
+                        </span>
+                        <Badge variant={badgeVariant}>{statusLabel}</Badge>
+                      </div>
+                      <div className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                        {v.lotNumber ? `Lot: ${v.lotNumber} · ` : ''}
+                        Δόση: {formatDateGR(v.administeredAt)}
+                        {v.nextDueAt ? ` · Επόμενη: ${formatDateGR(v.nextDueAt)}` : ''}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </Card>
       )}
 
@@ -713,6 +803,77 @@ const PatientDetailPage = () => {
           isEdit
           saving={savingPatient}
         />
+      </BottomSheetModal>
+
+      {/* Add Vaccination Modal */}
+      <BottomSheetModal
+        isOpen={isVacModalOpen}
+        onClose={() => setIsVacModalOpen(false)}
+        title="Καταχώρηση Εμβολίου / Θεραπείας"
+        size="lg"
+      >
+        <form onSubmit={handleCreateVaccination} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              id="pd-vac-product"
+              label="Σκεύασμα / Εμβόλιο *"
+              value={vacForm.productName}
+              onChange={(e) => setVacForm((p) => ({ ...p, productName: e.target.value }))}
+              required
+            />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="pd-vac-cat" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Κατηγορία
+              </label>
+              <select
+                id="pd-vac-cat"
+                value={vacForm.category}
+                onChange={(e) => setVacForm((p) => ({ ...p, category: e.target.value }))}
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl text-sm bg-white dark:bg-[#111827] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700"
+              >
+                <option value="VACCINE">Εμβολιασμός</option>
+                <option value="DEWORMING">Αποπαρασίτωση</option>
+                <option value="ECTOPARASITE">Εξωπαρασιτοκτόνο</option>
+              </select>
+            </div>
+            <Input
+              id="pd-vac-lot"
+              label="Αρ. Παρτίδας (Lot)"
+              value={vacForm.lotNumber}
+              onChange={(e) => setVacForm((p) => ({ ...p, lotNumber: e.target.value }))}
+              className="font-mono tabular-nums"
+            />
+            <Input
+              id="pd-vac-dose"
+              label="Δοσολογία & Οδός"
+              value={vacForm.doseRoute}
+              onChange={(e) => setVacForm((p) => ({ ...p, doseRoute: e.target.value }))}
+            />
+            <Input
+              id="pd-vac-admin"
+              type="date"
+              label="Ημ. Χορήγησης *"
+              value={vacForm.administeredAt}
+              onChange={(e) => setVacForm((p) => ({ ...p, administeredAt: e.target.value }))}
+              required
+            />
+            <Input
+              id="pd-vac-next"
+              type="date"
+              label="Επόμενη Δόση"
+              value={vacForm.nextDueAt}
+              onChange={(e) => setVacForm((p) => ({ ...p, nextDueAt: e.target.value }))}
+            />
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <Button variant="secondary" onClick={() => setIsVacModalOpen(false)}>
+              Ακύρωση
+            </Button>
+            <Button type="submit" loading={savingVac}>
+              Αποθήκευση
+            </Button>
+          </div>
+        </form>
       </BottomSheetModal>
     </div>
   );

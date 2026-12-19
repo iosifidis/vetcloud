@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PatientDetailPage from '../PatientDetailPage';
-import { alertsAPI, clientsAPI, medicalRecordsAPI, patientsAPI } from '../../api';
+import { alertsAPI, clientsAPI, medicalRecordsAPI, patientsAPI, vaccinationsAPI } from '../../api';
 
 vi.mock('../../api', () => ({
   patientsAPI: {
@@ -18,6 +18,10 @@ vi.mock('../../api', () => ({
     delete: vi.fn(),
   },
   medicalRecordsAPI: {
+    listByPatient: vi.fn(),
+    create: vi.fn(),
+  },
+  vaccinationsAPI: {
     listByPatient: vi.fn(),
     create: vi.fn(),
   },
@@ -91,6 +95,20 @@ describe('PatientDetailPage', () => {
         },
       ],
     });
+
+    vaccinationsAPI.listByPatient.mockResolvedValue({
+      data: [
+        {
+          id: 77,
+          patientId: 10,
+          productName: 'Πολυδύναμο (DHPPi + L)',
+          lotNumber: 'VAC-26-8841',
+          administeredAt: '2026-10-18',
+          nextDueAt: '2027-10-18',
+          status: 'ACTIVE',
+        },
+      ],
+    });
   });
 
   it('renders patient header, microchip copy chip, and active critical medical alerts', async () => {
@@ -117,7 +135,8 @@ describe('PatientDetailPage', () => {
     });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Εμβολιασμοί & Θεραπείες' }));
-    expect(screen.getByText('Εμβολιασμοί & Προληπτική Φροντίδα')).toBeInTheDocument();
+    expect(screen.getByText('Πολυδύναμο (DHPPi + L)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '+ Νέος Εμβολιασμός / Θεραπεία' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Στοιχεία Ταυτοποίησης' }));
     expect(screen.getByText('900118000452910')).toBeInTheDocument();
