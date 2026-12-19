@@ -12,7 +12,7 @@
 - [x] **TICKET-03: Touch-First Navigation Shell (`MainLayout.jsx`) & Auth Screens**
   - Build collapsible tablet sidebar (`72px`/`248px`), desktop sidebar, and mobile `64px` bottom tab bar + drawer.
   - Refactor `LoginPage`, `RegisterPage`, and `ProfilePage` matching `docs/mockups/Σύνδεση*` and `Προφίλ Ιατρού*`.
-- [ ] **TICKET-04: Clients & Patients Directory (Mobile Cards + Touch Filters)**
+- [x] **TICKET-04: Clients & Patients Directory (Mobile Cards + Touch Filters)**
   - Refactor `ClientsPage` and `PatientsPage` matching `docs/mockups/Πελάτες & Ιδιοκτήτες*` (filter pills `Όλοι` / `Φροντιστές Αδέσποτων`, responsive cards `< lg`, atomic Client+Pet modal flow).
 - [ ] **TICKET-05: Dedicated Patient Chart Route (`/patients/:id`)**
   - Promote `PatientHistoryModal` to `/patients/:id` matching `docs/mockups/Καρτέλα Ασθενούς*`.
