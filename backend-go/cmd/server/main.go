@@ -15,6 +15,7 @@ import (
 
 	"github.com/iosifidis/vetcloud/internal/appointment"
 	"github.com/iosifidis/vetcloud/internal/auth"
+	"github.com/iosifidis/vetcloud/internal/billing"
 	"github.com/iosifidis/vetcloud/internal/catalog"
 	"github.com/iosifidis/vetcloud/internal/client"
 	"github.com/iosifidis/vetcloud/internal/config"
@@ -133,6 +134,7 @@ func main() {
 	resource.RegisterRoutes(r, pool, authSvc)
 	vaccination.RegisterRoutes(r, pool, authSvc)
 	inventory.RegisterRoutes(r, pool, authSvc)
+	billing.RegisterRoutes(r, pool, authSvc)
 
 	// Register settings and OIDC handlers
 	settings.RegisterRoutes(r, settingsSvc, authSvc)

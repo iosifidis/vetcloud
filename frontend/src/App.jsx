@@ -11,6 +11,7 @@ import PatientsPage from "./pages/PatientsPage";
 import PatientDetailPage from "./pages/PatientDetailPage";
 import VaccinationsPage from "./pages/VaccinationsPage";
 import InventoryPage from "./pages/InventoryPage";
+import BillingPage from "./pages/BillingPage";
 import UsersPage from "./pages/UsersPage";
 import ProfilePage from "./pages/ProfilePage";
 import TenantSettingsPage from "./pages/TenantSettingsPage";
@@ -24,12 +25,8 @@ import { TenantProvider } from "./context/TenantContext";
 // Placeholder Components
 
 
-const FinancialsPage = () => (
-  <div className="bg-white rounded-lg shadow p-6">
-    <h2 className="text-2xl font-bold text-gray-800 mb-4">Financials</h2>
-    <p className="text-gray-600">Financial reports and analytics coming soon...</p>
-  </div>
-);
+const BillingRoutePlaceholder = null;
+void BillingRoutePlaceholder;
 
 function App() {
   return (
@@ -52,7 +49,8 @@ function App() {
               <Route path="/patients/:id" element={<PatientDetailPage />} />
               <Route path="/vaccinations" element={<VaccinationsPage />} />
               <Route path="/inventory" element={<InventoryPage />} />
-              <Route path="/financials" element={<FinancialsPage />} />
+              <Route path="/financials" element={<BillingPage />} />
+              <Route path="/billing" element={<BillingPage />} />
               <Route path="/users" element={<UsersPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/settings/tenant" element={<TenantSettingsPage />} />

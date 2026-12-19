@@ -127,3 +127,15 @@ export const inventoryAPI = {
   addMovement: (id, data) => api.post(`/api/inventory/${id}/movements`, data),
   listMovements: (id) => api.get(`/api/inventory/${id}/movements`),
 };
+
+/**
+ * Billing, Receipts & myDATA Readiness API calls.
+ */
+export const billingAPI = {
+  list: (params) => api.get('/api/invoices', { params }),
+  get: (id) => api.get(`/api/invoices/${id}`),
+  create: (data) => api.post('/api/invoices', data),
+  addPayment: (id, data) => api.post(`/api/invoices/${id}/payments`, data),
+  cancel: (id) => api.put(`/api/invoices/${id}/cancel`),
+  markMyDataReady: (id) => api.put(`/api/invoices/${id}/mydata-ready`),
+};
