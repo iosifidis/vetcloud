@@ -9,10 +9,6 @@ vi.mock('../../hooks', () => ({
   usePatients: () => mockUsePatients(),
 }));
 
-vi.mock('../../components/PatientHistoryModal', () => ({
-  default: ({ patient }) => <div data-testid="history-modal">{patient.name}</div>,
-}));
-
 const SAMPLE_PATIENTS = [
   {
     id: 10,
