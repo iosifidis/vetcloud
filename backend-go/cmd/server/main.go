@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/iosifidis/vetcloud/internal/adminexport"
 	"github.com/iosifidis/vetcloud/internal/appointment"
 	"github.com/iosifidis/vetcloud/internal/auth"
 	"github.com/iosifidis/vetcloud/internal/billing"
@@ -117,6 +118,11 @@ func main() {
 	// Create shared auth service (used by handlers for middleware)
 	authSvc := auth.NewService(cfg)
 
+	// Bootstrap initial ADMIN user if users table is empty and env vars are set
+	if err := auth.EnsureInitialAdmin(ctx, pool, cfg, authSvc); err != nil {
+		log.Printf("warning: initial admin bootstrap: %v", err)
+	}
+
 	// Create database queries helper
 	queries := db.New(pool)
 
@@ -137,6 +143,7 @@ func main() {
 	inventory.RegisterRoutes(r, pool, authSvc)
 	billing.RegisterRoutes(r, pool, authSvc)
 	notification.RegisterRoutes(r, pool, authSvc)
+	adminexport.RegisterRoutes(r, pool, authSvc)
 
 	// Register settings and OIDC handlers
 	settings.RegisterRoutes(r, settingsSvc, authSvc)

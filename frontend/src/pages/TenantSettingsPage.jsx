@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTenant } from '../context/TenantContext';
 import api from '../api/client';
-import { smtpAPI } from '../api';
+import { exportAPI, smtpAPI } from '../api';
 import { Badge, Button, Card, Input } from '../components/ui';
 
 const AVAILABLE_MODULES = [
@@ -48,6 +48,8 @@ const TenantSettingsPage = () => {
   const [testEmail, setTestEmail] = useState('');
   const [sendingTest, setSendingTest] = useState(false);
   const [testMessage, setTestMessage] = useState({ type: '', text: '' });
+  const [exporting, setExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState({ type: '', text: '' });
 
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -185,6 +187,32 @@ const TenantSettingsPage = () => {
       });
     } finally {
       setSendingTest(false);
+    }
+  };
+
+  const handleExportJson = async () => {
+    setExporting(true);
+    setExportMessage({ type: '', text: '' });
+    try {
+      const res = await exportAPI.downloadJson();
+      const blob = new Blob([res.data], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `vetcloud-export-${today}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setExportMessage({ type: 'success', text: 'Η εξαγωγή δεδομένων (JSON Backup) ολοκληρώθηκε.' });
+    } catch (err) {
+      setExportMessage({
+        type: 'error',
+        text: err.response?.data?.message || 'Αποτυχία εξαγωγής δεδομένων.',
+      });
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -500,6 +528,41 @@ const TenantSettingsPage = () => {
             </p>
           )}
         </div>
+      </Card>
+
+      {/* Safe JSON Backup Export */}
+      <Card className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              Αντίγραφα Ασφαλείας (Backup)
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Λήψη ασφαλούς αντιγράφου JSON με τα κλινικά δεδομένα (χωρίς κωδικούς πρόσβασης ή μυστικά).
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={exporting}
+            onClick={handleExportJson}
+            className="w-full sm:w-auto shrink-0"
+          >
+            Εξαγωγή Δεδομένων (JSON Backup)
+          </Button>
+        </div>
+        {exportMessage.text && (
+          <p
+            role={exportMessage.type === 'error' ? 'alert' : 'status'}
+            className={`text-xs font-medium ${
+              exportMessage.type === 'error'
+                ? 'text-red-600 dark:text-red-400'
+                : 'text-emerald-600 dark:text-emerald-400'
+            }`}
+          >
+            {exportMessage.text}
+          </p>
+        )}
       </Card>
     </form>
   );

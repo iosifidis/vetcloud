@@ -160,3 +160,7 @@ export const notificationsAPI = {
   subscribePush: (data) => api.post('/api/notifications/push/subscribe', data),
   unsubscribePush: (endpoint) => api.delete('/api/notifications/push/unsubscribe', { data: { endpoint } }),
 };
+
+export const exportAPI = {
+  downloadJson: () => api.get('/api/admin/export', { responseType: 'blob' }),
+};

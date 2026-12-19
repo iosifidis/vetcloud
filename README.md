@@ -1,243 +1,146 @@
-# VetCloud — Veterinary Practice Management System
+# VetCloud (VetCare GR) — Veterinary Practice Management System
 
-Σύστημα διαχείρισης κτηνιατρικής κλινικής με υποστήριξη **multi-tenancy** (πολλές κλινικές στην ίδια εγκατάσταση).
+Σύγχρονο, **local-first & touch-first** σύστημα διαχείρισης κτηνιατρικής κλινικής (PIMS), σχεδιασμένο για απρόσκοπτη χρήση σε **tablet, κινητό και desktop** με πλήρες ελληνικό περιβάλλον, Light/Dark mode, και προαιρετικές δυνατότητες multi-tenancy, SSO (OIDC), SMTP email και Web Push ειδοποιήσεων.
+
+Για το ελληνικό εγχειρίδιο χρήσης για κτηνιάτρους και προσωπικό, δείτε το [docs/MANUAL.md](docs/MANUAL.md).
 
 ---
 
-## 📂 Δομή Project
+## Αρχιτεκτονική & Δομή Project
 
-```
+```text
 vetcloud/
-├── backend-go/          # Go REST API (Chi router, pgx, sqlc)
+├── backend-go/               # Go 1.25 REST API (Chi v5, pgx/v5, sqlc)
 │   ├── cmd/
-│   │   ├── server/      # Κύρια εφαρμογή
-│   │   └── vetcloud-admin/  # CLI για διαχείριση tenants
-│   ├── internal/
-│   │   ├── auth/        # JWT authentication
-│   │   ├── tenant/      # Multi-tenancy (manager, middleware, handlers)
-│   │   ├── catalog/     # Catalog DB queries (sqlc-generated)
-│   │   ├── client/      # Pet owners
-│   │   ├── patient/     # Animals + alerts
-│   │   ├── appointment/ # Scheduling
-│   │   ├── medicalrecord/
-│   │   ├── dashboard/
-│   │   └── user/
-│   └── db/
-│       ├── migrations/       # golang-migrate SQL files (per-tenant)
-│       └── catalog_queries/  # SQL queries για το catalog DB
-├── frontend/            # React 19 + Vite + Tailwind CSS
+│   │   ├── server/           # Κύριο API server binary
+│   │   └── vetcloud-admin/   # CLI διαχείρισης multi-tenant βάσεων
+│   ├── db/
+│   │   ├── migrations/       # SQL migrations (000001..000009)
+│   │   └── queries/          # SQL queries για sqlc / internal/db
+│   └── internal/
+│       ├── adminexport/      # Ασφαλής JSON εξαγωγή δεδομένων (ADMIN)
+│       ├── appointment/      # Ραντεβού & ημερολόγιο
+│       ├── auth/             # JWT + SHA-256 refresh tokens + Admin bootstrap
+│       ├── billing/          # Αποδείξεις, Τιμολόγια, Πληρωμές & myDATA readiness
+│       ├── client/           # Πελάτες & Φροντιστές αδέσποτων
+│       ├── crypto/           # AES-256-GCM κρυπτογράφηση μυστικών (OIDC/SMTP)
+│       ├── dashboard/        # Στατιστικά & KPIs κλινικής
+│       ├── inventory/        # Αποθήκη, φάρμακα & κινήσεις αποθέματος
+│       ├── mailer/           # Προαιρετικός SMTP mailer (STARTTLS/TLS)
+│       ├── medicalrecord/    # Κλινικές σημειώσεις SOAP
+│       ├── notification/     # In-App ειδοποιήσεις & Web Push subscriptions
+│       ├── oidcauth/         # Προαιρετικό OIDC / Authentik SSO
+│       ├── patient/          # Ασθενείς, microchip, διαβατήριο & κρίσιμα alerts
+│       ├── resource/         # Ιατρικοί πόροι / αίθουσες
+│       ├── search/           # Καθολική αναζήτηση πελατών & ασθενών
+│       ├── settings/         # Ρυθμίσεις κλινικής, OIDC & SMTP
+│       ├── tenant/           # Προαιρετικό multi-tenancy
+│       ├── user/             # Διαχείριση χρηστών & αλλαγή κωδικού
+│       └── vaccination/      # Εμβολιασμοί, αποπαρασιτώσεις & υπενθυμίσεις
+├── frontend/                 # React 19 + Vite 7 + Tailwind CSS (VetCare GR)
+│   ├── public/               # PWA manifest.webmanifest & Service Worker (sw.js)
 │   └── src/
-│       ├── context/
-│       │   ├── AuthContext.jsx    # JWT + tenantSlug
-│       │   └── TenantContext.jsx  # Dynamic branding (colors, logo, modules)
-│       └── pages/
-│           └── TenantSettingsPage.jsx  # Admin theming UI
+│       ├── api/              # Ενιαίος Axios client & API modules
+│       ├── components/       # UI primitives (Button, Input, Badge, Card, BottomSheetModal)
+│       ├── context/          # AuthContext, TenantContext, ThemeContext
+│       └── pages/            # Όλες οι σελίδες & Vitest unit tests
 ├── docs/
-│   └── deployment.md    # Πλήρης οδηγός εγκατάστασης
-├── Caddyfile            # Dev reverse proxy
-├── Caddyfile.production # Production wildcard SSL (Cloudflare)
-├── Dockerfile.caddy     # Custom Caddy με cloudflare-dns plugin
-├── docker-compose.yml             # Development
-└── docker-compose.production.yml  # Production
+│   ├── MANUAL.md             # Εγχειρίδιο χρήσης (Ελληνικά)
+│   ├── ARCHITECTURE.md       # Τεχνική αρχιτεκτονική
+│   └── screenshots/          # Φάκελος για στιγμιότυπα οθόνης του manual
+├── Caddyfile                 # Reverse proxy (Development / Local)
+├── Caddyfile.production      # Reverse proxy (Production HTTPS)
+├── docker-compose.yml        # Τοπική εκκίνηση (Single-Tenant default)
+└── docker-compose.production.yml
 ```
 
 ---
 
-## 🛠️ Technology Stack
+## Γρήγορη Εκκίνηση με Docker Compose (Local / Single-Tenant Default)
 
-| Layer | Technology |
-|-------|-----------|
-| **Backend** | Go 1.22, Chi router, pgx v5, sqlc |
-| **Frontend** | React 19, Vite, Tailwind CSS, Axios |
-| **Database** | PostgreSQL 16 |
-| **Migrations** | golang-migrate |
-| **Reverse Proxy** | Caddy 2 |
-| **Containerization** | Docker + Docker Compose |
+Από προεπιλογή, το VetCloud εκτελείται σε **Single-Tenant mode (`SINGLE_TENANT=true`)** για μία κλινική χωρίς εξωτερικές εξαρτήσεις.
 
----
-
-## 🚀 Γρήγορη Εκκίνηση (Development)
-
-### Απαιτήσεις
-- [Docker](https://www.docker.com/) & Docker Compose
-- [Go 1.22+](https://go.dev/) (για local development)
-- [Node.js LTS](https://nodejs.org/) & npm
-
-### 1. Clone & Setup
+### 1. Προετοιμασία `.env`
 
 ```bash
-git clone https://github.com/iosifidis/vetcloud.git
-cd vetcloud
-
-# Αντίγραφο env vars
 cp .env.example .env
-# Επεξεργασία .env (αλλάζεις JWT_SECRET, κλπ)
-nano .env
 ```
 
-### 2. Εκκίνηση (Single-Tenant mode)
+Ρυθμίστε τα βασικά μυστικά στο `.env`:
+- `JWT_SECRET`: τυχαία συμβολοσειρά τουλάχιστον 32 χαρακτήρων (`openssl rand -hex 32`)
+- `CRYPTO_KEY` (ή `ENCRYPTION_KEY`): ακριβώς 64 hex χαρακτήρες (`openssl rand -hex 32`)
+- `POSTGRES_PASSWORD`: ισχυρός κωδικός βάσης δεδομένων
+- **Πρώτος Admin (προαιρετικά, μόνο αν η βάση έχει 0 χρήστες):**
+  ```env
+  INITIAL_ADMIN_USERNAME=admin
+  INITIAL_ADMIN_EMAIL=admin@clinic.gr
+  INITIAL_ADMIN_PASSWORD=change-this-strong-password
+  ```
+
+### 2. Εκκίνηση υπηρεσιών
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
-Η εφαρμογή είναι διαθέσιμη στο **http://localhost**.
-
-### 3. Εκκίνηση (Multi-Tenant mode)
-
-```bash
-# Εκκινεί και το catalog DB
-docker compose --profile multi-tenant up -d
-```
+Η εφαρμογή γίνεται διαθέσιμη μέσω Caddy στο `http://localhost` (ή απευθείας το frontend dev server στο `http://localhost:5173` και το Go API στο `http://localhost:8080`).
 
 ---
 
-## ⚙️ Multi-Tenancy
+## Προαιρετικές Ρυθμίσεις (Multi-Tenancy, OIDC, SMTP, Web Push)
 
-Το VetCloud υποστηρίζει δύο modes λειτουργίας:
+Όλες οι παρακάτω λειτουργίες είναι **αυστηρά προαιρετικές** — η κλινική λειτουργεί κανονικά τοπικά και χωρίς αυτές:
 
-| Mode | Χρήση | Env Var |
-|------|-------|---------|
-| **Single-Tenant** | Ένα ιατρείο, self-hosted | `SINGLE_TENANT=true` |
-| **Multi-Tenant** | SaaS — πολλά ιατρεία | `SINGLE_TENANT=false` |
-
-### Πώς λειτουργεί το routing
-
-```
-clinic-a.vetcloud.gr  →  Caddy  →  Go API
-                                  (Host header: clinic-a.vetcloud.gr)
-                                        ↓
-                                  Tenant Middleware
-                                  (slug: "clinic-a")
-                                        ↓
-                                  Catalog DB lookup
-                                        ↓
-                                  clinic_a_db (pgxpool)
-```
-
-### Δημιουργία νέου tenant (CLI)
-
-```bash
-docker compose exec backend ./vetcloud-admin tenant create \
-  --name "Κλινική Παπαδόπουλος" \
-  --slug clinic-a \
-  --db-url "postgres://admin:pass@db:5432/clinic_a_db?sslmode=disable" \
-  --email "admin@papvet.gr"
-
-# Έλεγχος
-docker compose exec backend ./vetcloud-admin tenant list
-```
+- **Multi-Tenancy (`SINGLE_TENANT=false`)**: Απαιτείται `CATALOG_DATABASE_URL` και `SUPER_ADMIN_KEY`. Χρησιμοποιήστε το `backend-go/cmd/vetcloud-admin` για αρχικοποίηση νέων tenant βάσεων.
+- **OIDC / Authentik SSO**: Ενεργοποιείται δυναμικά από το UI (**Ρυθμίσεις Ιατρείου → OIDC / Authentik SSO**) ή με `OIDC_REDIRECT_URL`. Τα client secrets αποθηκεύονται κρυπτογραφημένα με AES-256-GCM (`CRYPTO_KEY`).
+- **SMTP Email Υπενθυμίσεις**: Ρυθμίζεται από το UI (**Ρυθμίσεις Ιατρείου → Email / SMTP**) με υποστήριξη `STARTTLS (587)`, `TLS (465)` ή `none (25)` και κουμπί δοκιμαστικής αποστολής. Ο κωδικός SMTP κρυπτογραφείται με AES-256-GCM και δεν επιστρέφεται ποτέ στα GET responses.
+- **Web Push & PWA**: Περιλαμβάνει `frontend/public/manifest.webmanifest` και `frontend/public/sw.js`. Οι χρήστες μπορούν να ενεργοποιήσουν ειδοποιήσεις από το **Προφίλ Ιατρού**.
 
 ---
 
-## 🏗️ Backend Development
+## Ασφαλή Αντίγραφα Ασφαλείας (Backup & Restore)
 
+### 1. Πλήρες Backup & Restore Βάσης Δεδομένων (CLI)
+
+Δεν υπάρχει web endpoint μεταφόρτωσης SQL για λόγους ασφαλείας. Για πλήρες backup/restore της PostgreSQL 16 χρησιμοποιήστε τα επίσημα εργαλεία `pg_dump` και `pg_restore`:
+
+```bash
+# Backup (custom format, συμπιεσμένο)
+docker compose exec -T db pg_dump -U admin -d pims_db -Fc > vetcloud-backup-$(date +%F).dump
+
+# Restore σε νέα/καθαρή βάση
+cat vetcloud-backup-2026-12-19.dump | docker compose exec -T db pg_restore -U admin -d pims_db --clean --if-exists
+```
+
+### 2. Ασφαλής Εξαγωγή Δεδομένων JSON από το UI (Admin)
+
+Οι διαχειριστές (`ADMIN`) μπορούν να κατεβάσουν ένα καθαρό JSON αντίγραφο κλινικών δεδομένων από **Ρυθμίσεις Ιατρείου → Αντίγραφα Ασφαλείας (Backup) → Εξαγωγή Δεδομένων (JSON Backup)** (endpoint `GET /api/admin/export`). Η εξαγωγή περιλαμβάνει πελάτες, ασθενείς, ραντεβού, ιατρικό ιστορικό, alerts, εμβολιασμούς, αποθήκη και παραστατικά — **χωρίς** `password_hash`, `refresh_tokens` ή κρυπτογραφημένα SMTP/OIDC secrets.
+
+---
+
+## Monitoring & Healthchecks
+
+- `GET /api/health` — Liveness probe (επιστρέφει `200 OK` με JSON status).
+- `GET /api/ready` — Readiness probe (ελέγχει συνδεσιμότητα με τη βάση δεδομένων PostgreSQL).
+
+Κατάλληλα για ενσωμάτωση με Uptime Kuma, Docker healthchecks, ή Kubernetes probes.
+
+---
+
+## Τοπική Ανάπτυξη & Έλεγχοι (Tests)
+
+### Backend (Go 1.25)
 ```bash
 cd backend-go
-
-# Build
-go build ./...
-
-# Tests
-go test ./...
-
-# Τρέξιμο locally
-export DATABASE_URL="postgres://admin:password123@localhost:5432/pims_db?sslmode=disable"
-export JWT_SECRET="dev-secret-min-32-chars-long-here"
-export SINGLE_TENANT=true
-go run ./cmd/server
+go vet ./...
+go test -v ./...
 ```
 
-### sqlc (Database Query Generation)
-
-```bash
-cd backend-go
-sqlc generate
-```
-
----
-
-## 🎨 Frontend Development
-
+### Frontend (React 19 + Vitest)
 ```bash
 cd frontend
-
 npm install
-npm run dev     # http://localhost:5173
-npm run build   # Production build
+npm test
 npm run lint
+npm run build
 ```
-
-### Tenant Theming (TenantContext)
-
-Το frontend φορτώνει δυναμικά το branding κάθε tenant:
-- Χρώματα → CSS variables (`--color-primary`, `--color-secondary`)
-- Λογότυπο & Όνομα κλινικής → Login page + Sidebar
-- Enabled Modules → Conditional navigation links
-
----
-
-## 🔐 Environment Variables
-
-Δες το [`.env.example`](./.env.example) για πλήρη τεκμηρίωση.
-
-Βασικές μεταβλητές:
-
-| Variable | Περιγραφή | Default |
-|----------|-----------|---------|
-| `DATABASE_URL` | Tenant DB connection string | - |
-| `CATALOG_DATABASE_URL` | Catalog DB (multi-tenant) | - |
-| `SINGLE_TENANT` | Single ή multi-tenant mode | `true` |
-| `JWT_SECRET` | JWT signing key (min 32 chars) | - |
-| `SUPER_ADMIN_KEY` | API key για super-admin endpoints | - |
-| `CLOUDFLARE_API_TOKEN` | Για wildcard SSL (production) | - |
-| `ENCRYPTION_KEY` | Hex κλειδί 32-bytes για OIDC secrets | - |
-| `OIDC_REDIRECT_URL` | URI επιστροφής από τον OIDC provider | - |
-
----
-
-## 🌐 Production Deployment
-
-Δες τον πλήρη οδηγό: **[docs/deployment.md](./docs/deployment.md)**
-
-### Γρήγορη επισκόπηση (Multi-Tenant / Okeanos)
-
-```bash
-# 1. Δημιουργία Caddy network (μια φορά)
-docker network create caddy_network
-
-# 2. Build custom Caddy (με Cloudflare DNS plugin)
-docker build -f Dockerfile.caddy -t vetcloud-caddy .
-
-# 3. Production .env
-cp .env.example .env.production
-nano .env.production  # SINGLE_TENANT=false, CLOUDFLARE_API_TOKEN=...
-
-# 4. Deploy
-docker compose -f docker-compose.production.yml up -d
-```
-
-**DNS στο Cloudflare:**
-| Type | Name | Content |
-|------|------|---------|
-| A | `@` | `<server IP>` |
-| CNAME | `*` | `vetcloud.gr` |
-
----
-
-## 🧪 Tests
-
-```bash
-# Backend
-cd backend-go && go test ./...
-
-# Frontend lint
-cd frontend && npm run lint
-```
-
----
-
-## 📖 Docs
-
-- [`docs/deployment.md`](./docs/deployment.md) — Πλήρης οδηγός εγκατάστασης
-- [`.env.example`](./.env.example) — Όλα τα environment variables

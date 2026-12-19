@@ -41,6 +41,11 @@ type Config struct {
 	// OIDC
 	OIDCRedirectURL string // e.g. https://vetcloud.gr/api/auth/oidc/callback
 
+	// Initial Admin Bootstrap (optional, runs only when users table is empty)
+	InitialAdminUsername string
+	InitialAdminEmail    string
+	InitialAdminPassword string
+
 	// Environment
 	Environment string // "development", "production"
 }
@@ -57,8 +62,11 @@ func Load() (*Config, error) {
 		JWTSecret:            getEnv("JWT_SECRET", ""),
 		AccessTokenDuration:  getEnvDuration("ACCESS_TOKEN_DURATION", 15*time.Minute),
 		RefreshTokenDuration: getEnvDuration("REFRESH_TOKEN_DURATION", 7*24*time.Hour),
-		AllowedOrigins:       []string{getEnv("CORS_ORIGIN", "http://localhost:5173")},
+		AllowedOrigins:       []string{getEnv("CORS_ORIGIN", getEnv("ALLOWED_ORIGINS", "http://localhost:5173"))},
 		OIDCRedirectURL:      getEnv("OIDC_REDIRECT_URL", "http://localhost:8080/api/auth/oidc/callback"),
+		InitialAdminUsername: getEnv("INITIAL_ADMIN_USERNAME", ""),
+		InitialAdminEmail:    getEnv("INITIAL_ADMIN_EMAIL", ""),
+		InitialAdminPassword: getEnv("INITIAL_ADMIN_PASSWORD", ""),
 		Environment:          getEnv("ENVIRONMENT", "development"),
 	}
 
