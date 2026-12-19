@@ -1,354 +1,322 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTenant } from '../context/TenantContext';
 import api from '../api/client';
+import { Badge, Button, Card, Input } from '../components/ui';
+
+const AVAILABLE_MODULES = [
+  { id: 'appointments', label: 'Ραντεβού' },
+  { id: 'clients', label: 'Πελάτες' },
+  { id: 'patients', label: 'Ασθενείς' },
+  { id: 'records', label: 'Ιστορικό (SOAP)' },
+  { id: 'users', label: 'Χρήστες & Προσωπικό' },
+];
 
 const TenantSettingsPage = () => {
-    const { user } = useAuth();
-    const { settings, updateSettings, fetchSettings } = useTenant();
-    const navigate = useNavigate();
+  const { user } = useAuth();
+  const { settings, updateSettings, fetchSettings } = useTenant();
+  const navigate = useNavigate();
 
-    const [formData, setFormData] = useState({
-        clinicName: '',
-        primaryColor: '#3b82f6',
-        secondaryColor: '#1e40af',
-        logoUrl: '',
-        enabledModules: []
-    });
+  const [formData, setFormData] = useState({
+    clinicName: settings?.clinicName || '',
+    primaryColor: settings?.primaryColor || '#0F766E',
+    secondaryColor: settings?.secondaryColor || '#0D9488',
+    logoUrl: settings?.logoUrl || '',
+    enabledModules: settings?.enabledModules || [],
+  });
 
-    const [oidcData, setOidcData] = useState({
-        enabled: false,
-        issuerUrl: '',
-        clientId: '',
-        clientSecret: '',
-        secretSet: false
-    });
+  const [oidcData, setOidcData] = useState({
+    enabled: false,
+    issuerUrl: '',
+    clientId: '',
+    clientSecret: '',
+    secretSet: false,
+  });
 
-    const [saving, setSaving] = useState(false);
-    const [loadingOIDC, setLoadingOIDC] = useState(true);
-    const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState({ type: '', text: '' });
 
-    const availableModules = [
-        { id: 'appointments', label: 'Ραντεβού' },
-        { id: 'clients', label: 'Πελάτες' },
-        { id: 'patients', label: 'Ασθενείς' },
-        { id: 'records', label: 'Ιστορικό' },
-        { id: 'users', label: 'Χρήστες & Προσωπικό' },
-    ];
+  useEffect(() => {
+    if (user && user.role !== 'ADMIN' && user.role !== 'ROLE_ADMIN') {
+      navigate('/');
+    }
+  }, [user, navigate]);
 
-    useEffect(() => {
-        if (user && user.role !== 'ADMIN') {
-            navigate('/');
-        }
-        
-        // Populate form with current settings
-        if (settings) {
-            setFormData({
-                clinicName: settings.clinicName || '',
-                primaryColor: settings.primaryColor || '#3b82f6',
-                secondaryColor: settings.secondaryColor || '#1e40af',
-                logoUrl: settings.logoUrl || '',
-                enabledModules: settings.enabledModules || []
-            });
-        }
-    }, [user, navigate, settings]);
-
-    useEffect(() => {
-        const fetchOIDC = async () => {
-            try {
-                const response = await api.get('/api/settings/oidc');
-                setOidcData({
-                    enabled: response.data.enabled || false,
-                    issuerUrl: response.data.issuerUrl || '',
-                    clientId: response.data.clientId || '',
-                    clientSecret: '',
-                    secretSet: response.data.secretSet || false
-                });
-            } catch (err) {
-                console.error("Failed to load OIDC settings:", err);
-            } finally {
-                setLoadingOIDC(false);
-            }
-        };
-        if (user && user.role === 'ADMIN') {
-            fetchOIDC();
-        }
-    }, [user]);
-
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
-    };
-
-    const handleOIDCInputChange = (e) => {
-        const { name, value } = e.target;
-        setOidcData(prev => ({ ...prev, [name]: value }));
-    };
-
-    const handleOIDCToggle = (e) => {
-        const { checked } = e.target;
-        setOidcData(prev => ({ ...prev, enabled: checked }));
-    };
-
-    const handleModuleToggle = (moduleId) => {
-        setFormData(prev => {
-            const isEnabled = prev.enabledModules.includes(moduleId);
-            if (isEnabled) {
-                return { ...prev, enabledModules: prev.enabledModules.filter(m => m !== moduleId) };
-            } else {
-                return { ...prev, enabledModules: [...prev.enabledModules, moduleId] };
-            }
+  useEffect(() => {
+    let mounted = true;
+    const fetchOIDC = async () => {
+      try {
+        const response = await api.get('/api/settings/oidc');
+        if (!mounted) return;
+        setOidcData({
+          enabled: Boolean(response.data?.enabled),
+          issuerUrl: response.data?.issuerUrl || '',
+          clientId: response.data?.clientId || '',
+          clientSecret: '',
+          secretSet: Boolean(response.data?.secretSet),
         });
+      } catch {
+        // Optional OIDC config may not be initialized
+      }
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setSaving(true);
-        setMessage('');
-        try {
-            // Save clinic branding settings
-            const response = await api.put('/api/settings/clinic', formData);
-            updateSettings(response.data);
-
-            // Save OIDC settings
-            const oidcResponse = await api.put('/api/settings/oidc', {
-                enabled: oidcData.enabled,
-                issuerUrl: oidcData.issuerUrl,
-                clientId: oidcData.clientId,
-                clientSecret: oidcData.clientSecret
-            });
-            
-            setOidcData(prev => ({
-                ...prev,
-                secretSet: oidcResponse.data.secretSet,
-                clientSecret: ''
-            }));
-
-            setMessage('Οι ρυθμίσεις αποθηκεύτηκαν επιτυχώς!');
-            // Refresh settings globally
-            fetchSettings();
-            setTimeout(() => setMessage(''), 3000);
-        } catch (error) {
-            console.error("Failed to save settings:", error);
-            setMessage('Σφάλμα κατά την αποθήκευση των ρυθμίσεων.');
-        } finally {
-            setSaving(false);
-        }
+    if (user && (user.role === 'ADMIN' || user.role === 'ROLE_ADMIN')) {
+      fetchOIDC();
+    }
+    return () => {
+      mounted = false;
     };
+  }, [user]);
 
-    return (
-        <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-8">Ρυθμίσεις Ιατρείου</h1>
-            
-            {message && (
-                <div className={`mb-4 p-4 rounded-md ${message.includes('Σφάλμα') ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
-                    {message}
-                </div>
-            )}
+  const handleModuleToggle = (moduleId) => {
+    setFormData((prev) => {
+      const exists = prev.enabledModules.includes(moduleId);
+      return {
+        ...prev,
+        enabledModules: exists
+          ? prev.enabledModules.filter((m) => m !== moduleId)
+          : [...prev.enabledModules, moduleId],
+      };
+    });
+  };
 
-            <div className="bg-white shadow overflow-hidden sm:rounded-lg">
-                <form onSubmit={handleSubmit} className="p-6 space-y-6">
-                    
-                    {/* Basic Info */}
-                    <div>
-                        <h3 className="text-lg leading-6 font-medium text-gray-900">Βασικές Πληροφορίες</h3>
-                        <p className="mt-1 text-sm text-gray-500">Πληροφορίες που εμφανίζονται στην εφαρμογή.</p>
-                        <div className="mt-4 grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-4">
-                            <div className="sm:col-span-2">
-                                <label htmlFor="clinicName" className="block text-sm font-medium text-gray-700">Όνομα Ιατρείου</label>
-                                <input
-                                    type="text"
-                                    name="clinicName"
-                                    id="clinicName"
-                                    value={formData.clinicName}
-                                    onChange={handleInputChange}
-                                    className="mt-1 p-2 focus:ring-blue-500 focus:border-blue-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md border"
-                                    required
-                                />
-                            </div>
-                            <div className="sm:col-span-2">
-                                <label htmlFor="logoUrl" className="block text-sm font-medium text-gray-700">URL Λογότυπου (Προαιρετικό)</label>
-                                <input
-                                    type="url"
-                                    name="logoUrl"
-                                    id="logoUrl"
-                                    value={formData.logoUrl}
-                                    onChange={handleInputChange}
-                                    className="mt-1 p-2 focus:ring-blue-500 focus:border-blue-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md border"
-                                />
-                                {formData.logoUrl && (
-                                    <div className="mt-2">
-                                        <img src={formData.logoUrl} alt="Logo Preview" className="h-16 w-auto object-contain" />
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setMessage({ type: '', text: '' });
 
-                    <div className="hidden sm:block" aria-hidden="true">
-                        <div className="py-5"><div className="border-t border-gray-200" /></div>
-                    </div>
+    try {
+      const clinicRes = await api.put('/api/settings/clinic', formData);
+      updateSettings(clinicRes.data);
 
-                    {/* Appearance */}
-                    <div>
-                        <h3 className="text-lg leading-6 font-medium text-gray-900">Εμφάνιση (Χρώματα)</h3>
-                        <p className="mt-1 text-sm text-gray-500">Προσαρμόστε τα χρώματα της εφαρμογής σύμφωνα με το brand σας.</p>
-                        <div className="mt-4 grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-4">
-                            <div>
-                                <label htmlFor="primaryColor" className="block text-sm font-medium text-gray-700">Κύριο Χρώμα</label>
-                                <div className="mt-1 flex items-center">
-                                    <input
-                                        type="color"
-                                        name="primaryColor"
-                                        id="primaryColor"
-                                        value={formData.primaryColor}
-                                        onChange={handleInputChange}
-                                        className="h-8 w-8 border border-gray-300 rounded-md shadow-sm"
-                                    />
-                                    <span className="ml-3 text-sm text-gray-500">{formData.primaryColor}</span>
-                                </div>
-                            </div>
-                            <div>
-                                <label htmlFor="secondaryColor" className="block text-sm font-medium text-gray-700">Δευτερεύον Χρώμα</label>
-                                <div className="mt-1 flex items-center">
-                                    <input
-                                        type="color"
-                                        name="secondaryColor"
-                                        id="secondaryColor"
-                                        value={formData.secondaryColor}
-                                        onChange={handleInputChange}
-                                        className="h-8 w-8 border border-gray-300 rounded-md shadow-sm"
-                                    />
-                                    <span className="ml-3 text-sm text-gray-500">{formData.secondaryColor}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+      const oidcRes = await api.put('/api/settings/oidc', {
+        enabled: oidcData.enabled,
+        issuerUrl: oidcData.issuerUrl,
+        clientId: oidcData.clientId,
+        clientSecret: oidcData.clientSecret,
+      });
 
-                    <div className="hidden sm:block" aria-hidden="true">
-                        <div className="py-5"><div className="border-t border-gray-200" /></div>
-                    </div>
+      setOidcData((prev) => ({
+        ...prev,
+        secretSet: Boolean(oidcRes.data?.secretSet),
+        clientSecret: '',
+      }));
 
-                    {/* Modules */}
-                    <div>
-                        <h3 className="text-lg leading-6 font-medium text-gray-900">Ενεργά Modules</h3>
-                        <p className="mt-1 text-sm text-gray-500">Επιλέξτε ποιες λειτουργίες είναι διαθέσιμες στο ιατρείο σας.</p>
-                        <div className="mt-4 space-y-4">
-                            {availableModules.map((module) => (
-                                <div className="flex items-start" key={module.id}>
-                                    <div className="flex items-center h-5">
-                                        <input
-                                            id={`module-${module.id}`}
-                                            name={`module-${module.id}`}
-                                            type="checkbox"
-                                            checked={formData.enabledModules.includes(module.id)}
-                                            onChange={() => handleModuleToggle(module.id)}
-                                            className="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded"
-                                            disabled={module.id === 'users'}
-                                        />
-                                    </div>
-                                    <div className="ml-3 text-sm">
-                                        <label htmlFor={`module-${module.id}`} className="font-medium text-gray-700">
-                                            {module.label} {module.id === 'users' && '(Υποχρεωτικό)'}
-                                        </label>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+      setMessage({ type: 'success', text: 'Οι ρυθμίσεις αποθηκεύτηκαν επιτυχώς!' });
+      fetchSettings();
+    } catch (err) {
+      setMessage({
+        type: 'error',
+        text: err.response?.data?.message || 'Σφάλμα κατά την αποθήκευση των ρυθμίσεων.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
 
-                    <div className="hidden sm:block" aria-hidden="true">
-                        <div className="py-5"><div className="border-t border-gray-200" /></div>
-                    </div>
-
-                    {/* OIDC Settings */}
-                    <div>
-                        <h3 className="text-lg leading-6 font-medium text-gray-900">Σύνδεση OIDC (Single Sign-On)</h3>
-                        <p className="mt-1 text-sm text-gray-500">Ρυθμίστε τη σύνδεση μέσω κεντρικού παρόχου (Authentik, Keycloak).</p>
-                        
-                        {loadingOIDC ? (
-                            <p className="mt-4 text-sm text-gray-400">Φόρτωση ρυθμίσεων OIDC...</p>
-                        ) : (
-                            <div className="mt-4 space-y-4">
-                                <div className="flex items-start">
-                                    <div className="flex items-center h-5">
-                                        <input
-                                            id="oidcEnabled"
-                                            name="oidcEnabled"
-                                            type="checkbox"
-                                            checked={oidcData.enabled}
-                                            onChange={handleOIDCToggle}
-                                            className="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded"
-                                        />
-                                    </div>
-                                    <div className="ml-3 text-sm">
-                                        <label htmlFor="oidcEnabled" className="font-medium text-gray-700">
-                                            Ενεργοποίηση OIDC
-                                        </label>
-                                    </div>
-                                </div>
-
-                                {oidcData.enabled && (
-                                    <div className="grid grid-cols-1 gap-y-4 sm:grid-cols-2 sm:gap-x-4 pl-7 transition-all duration-150">
-                                        <div className="sm:col-span-2">
-                                            <label htmlFor="issuerUrl" className="block text-sm font-medium text-gray-700">Issuer URL</label>
-                                            <input
-                                                type="url"
-                                                name="issuerUrl"
-                                                id="issuerUrl"
-                                                value={oidcData.issuerUrl}
-                                                onChange={handleOIDCInputChange}
-                                                placeholder="https://authentik.company.com/application/o/vetcloud/"
-                                                className="mt-1 p-2 focus:ring-blue-500 focus:border-blue-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md border"
-                                                required={oidcData.enabled}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label htmlFor="clientId" className="block text-sm font-medium text-gray-700">Client ID</label>
-                                            <input
-                                                type="text"
-                                                name="clientId"
-                                                id="clientId"
-                                                value={oidcData.clientId}
-                                                onChange={handleOIDCInputChange}
-                                                className="mt-1 p-2 focus:ring-blue-500 focus:border-blue-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md border"
-                                                required={oidcData.enabled}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label htmlFor="clientSecret" className="block text-sm font-medium text-gray-700">
-                                                Client Secret {oidcData.secretSet && <span className="text-xs text-green-600 font-semibold">(Έχει ρυθμιστεί)</span>}
-                                            </label>
-                                            <input
-                                                type="password"
-                                                name="clientSecret"
-                                                id="clientSecret"
-                                                value={oidcData.clientSecret}
-                                                onChange={handleOIDCInputChange}
-                                                placeholder={oidcData.secretSet ? "••••••••••••••••" : ""}
-                                                className="mt-1 p-2 focus:ring-blue-500 focus:border-blue-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md border"
-                                            />
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="pt-5 flex justify-end">
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            className="ml-3 inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-[var(--color-primary)] hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-                        >
-                            {saving ? 'Αποθήκευση...' : 'Αποθήκευση Αλλαγών'}
-                        </button>
-                    </div>
-                </form>
-            </div>
+  return (
+    <form onSubmit={handleSubmit} className="max-w-4xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+            Ρυθμίσεις Ιατρείου
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Διαχείριση στοιχείων κλινικής, ενεργών ενοτήτων και προαιρετικής σύνδεσης SSO
+          </p>
         </div>
-    );
+        <Button type="submit" pill loading={saving} className="w-full sm:w-auto">
+          Αποθήκευση Ρυθμίσεων
+        </Button>
+      </div>
+
+      {message.text && (
+        <div
+          role={message.type === 'error' ? 'alert' : 'status'}
+          className={`p-4 rounded-xl border text-sm font-medium ${
+            message.type === 'error'
+              ? 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
+              : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+          }`}
+        >
+          {message.text}
+        </div>
+      )}
+
+      {/* Clinic Branding */}
+      <Card className="space-y-4">
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+          Στοιχεία Κλινικής & Branding
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">
+            <Input
+              id="clinicName"
+              label="Όνομα Ιατρείου *"
+              value={formData.clinicName}
+              onChange={(e) => setFormData((p) => ({ ...p, clinicName: e.target.value }))}
+              required
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <Input
+              id="logoUrl"
+              type="url"
+              label="URL Λογότυπου (Προαιρετικό)"
+              value={formData.logoUrl}
+              onChange={(e) => setFormData((p) => ({ ...p, logoUrl: e.target.value }))}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="primaryColor" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Κύριο Χρώμα
+            </label>
+            <div className="flex items-center gap-3">
+              <input
+                id="primaryColor"
+                type="color"
+                value={formData.primaryColor}
+                onChange={(e) => setFormData((p) => ({ ...p, primaryColor: e.target.value }))}
+                className="h-12 w-14 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent cursor-pointer"
+              />
+              <Input
+                aria-label="Κύριο Χρώμα (Hex)"
+                value={formData.primaryColor}
+                onChange={(e) => setFormData((p) => ({ ...p, primaryColor: e.target.value }))}
+                className="font-mono tabular-nums"
+                containerClassName="flex-1"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="secondaryColor" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Δευτερεύον Χρώμα
+            </label>
+            <div className="flex items-center gap-3">
+              <input
+                id="secondaryColor"
+                type="color"
+                value={formData.secondaryColor}
+                onChange={(e) => setFormData((p) => ({ ...p, secondaryColor: e.target.value }))}
+                className="h-12 w-14 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent cursor-pointer"
+              />
+              <Input
+                aria-label="Δευτερεύον Χρώμα (Hex)"
+                value={formData.secondaryColor}
+                onChange={(e) => setFormData((p) => ({ ...p, secondaryColor: e.target.value }))}
+                className="font-mono tabular-nums"
+                containerClassName="flex-1"
+              />
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Enabled Modules */}
+      <Card className="space-y-4">
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+          Ενεργά Modules
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {AVAILABLE_MODULES.map((mod) => {
+            const checked = formData.enabledModules.includes(mod.id);
+            return (
+              <label
+                key={mod.id}
+                className="flex items-center justify-between min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 cursor-pointer"
+              >
+                <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                  {mod.label}
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-checked={checked}
+                  checked={checked}
+                  onChange={() => handleModuleToggle(mod.id)}
+                  className="h-5 w-5 rounded accent-[#0F766E] dark:accent-[#14B8A6]"
+                />
+              </label>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* Optional OIDC / Authentik SSO */}
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              OIDC / Authentik SSO (Προαιρετικό)
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Προαιρετική σύνδεση SSO — δεν απαιτείται για τοπική λειτουργία
+            </p>
+          </div>
+          {oidcData.secretSet && <Badge variant="sage">Ορισμένο</Badge>}
+        </div>
+
+        <label className="flex items-center justify-between min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 cursor-pointer">
+          <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+            Ενεργοποίηση σύνδεσης OIDC SSO
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-checked={oidcData.enabled}
+            checked={oidcData.enabled}
+            onChange={(e) => setOidcData((p) => ({ ...p, enabled: e.target.checked }))}
+            className="h-5 w-5 rounded accent-[#0F766E] dark:accent-[#14B8A6]"
+          />
+        </label>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">
+            <Input
+              id="oidc-issuer"
+              type="url"
+              label="OIDC Issuer URL"
+              placeholder="https://auth.example.gr/application/o/vetcloud/"
+              value={oidcData.issuerUrl}
+              onChange={(e) => setOidcData((p) => ({ ...p, issuerUrl: e.target.value }))}
+            />
+          </div>
+          <Input
+            id="oidc-clientId"
+            label="Client ID"
+            value={oidcData.clientId}
+            onChange={(e) => setOidcData((p) => ({ ...p, clientId: e.target.value }))}
+            className="font-mono"
+          />
+          <Input
+            id="oidc-clientSecret"
+            type="password"
+            label="Client Secret"
+            placeholder={oidcData.secretSet ? '•••••••• (Ορισμένο — αφήστε κενό για διατήρηση)' : 'Εισάγετε Client Secret'}
+            value={oidcData.clientSecret}
+            onChange={(e) => setOidcData((p) => ({ ...p, clientSecret: e.target.value }))}
+          />
+        </div>
+      </Card>
+
+      {/* Email / SMTP Phase B Placeholder */}
+      <Card className="border-dashed space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+            Email / SMTP Ειδοποιήσεις
+          </h2>
+          <Badge variant="neutral">Φάση B · TICKET-12</Badge>
+        </div>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Η ρύθμιση διακομιστή SMTP και τα δοκιμαστικά email υπενθυμίσεων θα προστεθούν στο επόμενο στάδιο (TICKET-12).
+        </p>
+      </Card>
+    </form>
+  );
 };
 
 export default TenantSettingsPage;

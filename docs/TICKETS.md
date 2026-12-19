@@ -20,7 +20,7 @@
 - [x] **TICKET-06: Appointments Calendar (Tablet/Mobile Agenda) & Dashboard**
   - Refactor `AppointmentsPage` (7-day strip + agenda on mobile/tablet, FullCalendar on desktop) matching `docs/mockups/Ημερολόγιο Ραντεβού*`.
   - Refactor `DashboardPage` matching `docs/mockups/Πίνακας Ελέγχου*`.
-- [ ] **TICKET-07: Admin Users & Settings Screens**
+- [x] **TICKET-07: Admin Users & Settings Screens**
   - Refactor `UsersPage` and `TenantSettingsPage` with mobile cards and touch-friendly toggles (keep OIDC & Multi-tenant optional).
 
 ## Phase B: New Backend Modules & Mockup Parity
