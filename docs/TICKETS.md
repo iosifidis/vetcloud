@@ -9,7 +9,7 @@
   - Configure `tailwind.config.js` (`darkMode: 'class'`, VetCare GR colors, `Inter` & `Source Code Pro`).
   - Create `ThemeContext` (persisted in `localStorage`) + reusable touch-first UI primitives (`Button`, `Input`, `Badge`, `Card`, `BottomSheetModal` with `rounded-xl`/`rounded-full` and `min-h-[48px]`).
   - Set up Vitest + React Testing Library in `frontend/`.
-- [ ] **TICKET-03: Touch-First Navigation Shell (`MainLayout.jsx`) & Auth Screens**
+- [x] **TICKET-03: Touch-First Navigation Shell (`MainLayout.jsx`) & Auth Screens**
   - Build collapsible tablet sidebar (`72px`/`248px`), desktop sidebar, and mobile `64px` bottom tab bar + drawer.
   - Refactor `LoginPage`, `RegisterPage`, and `ProfilePage` matching `docs/mockups/Σύνδεση*` and `Προφίλ Ιατρού*`.
 - [ ] **TICKET-04: Clients & Patients Directory (Mobile Cards + Touch Filters)**
