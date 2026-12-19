@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import PatientHistoryModal from '../components/PatientHistoryModal';
+import { useNavigate } from 'react-router-dom';
 import { usePatients } from '../hooks';
 import { Badge, Button, Card, Input } from '../components/ui';
 
@@ -12,10 +12,10 @@ const SPECIES_LABELS_GR = {
 };
 
 const PatientsPage = () => {
+  const navigate = useNavigate();
   const { patients, loading, error } = usePatients();
   const [searchTerm, setSearchTerm] = useState('');
   const [speciesFilter, setSpeciesFilter] = useState('ALL'); // 'ALL' | 'DOG' | 'CAT'
-  const [selectedPatient, setSelectedPatient] = useState(null);
 
   const dogCount = useMemo(
     () => patients.filter((p) => p.species === 'DOG').length,
@@ -44,11 +44,8 @@ const PatientsPage = () => {
     });
   }, [patients, searchTerm, speciesFilter]);
 
-  const handleViewHistory = (patient) => {
-    setSelectedPatient({
-      ...patient,
-      ownerName: `${patient.ownerFirstName || ''} ${patient.ownerLastName || ''}`.trim(),
-    });
+  const handleOpenChart = (patientId) => {
+    navigate(`/patients/${patientId}`);
   };
 
   return (
@@ -74,33 +71,30 @@ const PatientsPage = () => {
           <button
             type="button"
             onClick={() => setSpeciesFilter('ALL')}
-            className={`min-h-[44px] px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
-              speciesFilter === 'ALL'
-                ? 'bg-[#0F766E] text-white dark:bg-[#14B8A6] dark:text-slate-950'
-                : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
+            className={`min-h-[44px] px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${speciesFilter === 'ALL'
+              ? 'bg-[#0F766E] text-white dark:bg-[#14B8A6] dark:text-slate-950'
+              : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
           >
             Όλα ({patients.length})
           </button>
           <button
             type="button"
             onClick={() => setSpeciesFilter('DOG')}
-            className={`min-h-[44px] px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
-              speciesFilter === 'DOG'
-                ? 'bg-[#0F766E] text-white dark:bg-[#14B8A6] dark:text-slate-950'
-                : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
+            className={`min-h-[44px] px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${speciesFilter === 'DOG'
+              ? 'bg-[#0F766E] text-white dark:bg-[#14B8A6] dark:text-slate-950'
+              : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
           >
             Σκύλος ({dogCount})
           </button>
           <button
             type="button"
             onClick={() => setSpeciesFilter('CAT')}
-            className={`min-h-[44px] px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
-              speciesFilter === 'CAT'
-                ? 'bg-[#0F766E] text-white dark:bg-[#14B8A6] dark:text-slate-950'
-                : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
+            className={`min-h-[44px] px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${speciesFilter === 'CAT'
+              ? 'bg-[#0F766E] text-white dark:bg-[#14B8A6] dark:text-slate-950'
+              : 'bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
           >
             Γάτα ({catCount})
           </button>
@@ -165,9 +159,9 @@ const PatientsPage = () => {
                   size="sm"
                   variant="primary"
                   className="w-full"
-                  onClick={() => handleViewHistory(patient)}
+                  onClick={() => handleOpenChart(patient.id)}
                 >
-                  Καρτέλα / Ιστορικό
+                  Καρτέλα Ασθενούς
                 </Button>
               </Card>
             ))}
@@ -230,8 +224,8 @@ const PatientsPage = () => {
                         </div>
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap text-right">
-                        <Button size="sm" onClick={() => handleViewHistory(patient)}>
-                          Ιστορικό
+                        <Button size="sm" onClick={() => handleOpenChart(patient.id)}>
+                          Καρτέλα
                         </Button>
                       </td>
                     </tr>
@@ -241,14 +235,6 @@ const PatientsPage = () => {
             </div>
           </Card>
         </>
-      )}
-
-      {/* History Modal */}
-      {selectedPatient && (
-        <PatientHistoryModal
-          patient={selectedPatient}
-          onClose={() => setSelectedPatient(null)}
-        />
       )}
     </div>
   );

@@ -14,7 +14,7 @@
   - Refactor `LoginPage`, `RegisterPage`, and `ProfilePage` matching `docs/mockups/Σύνδεση*` and `Προφίλ Ιατρού*`.
 - [x] **TICKET-04: Clients & Patients Directory (Mobile Cards + Touch Filters)**
   - Refactor `ClientsPage` and `PatientsPage` matching `docs/mockups/Πελάτες & Ιδιοκτήτες*` (filter pills `Όλοι` / `Φροντιστές Αδέσποτων`, responsive cards `< lg`, atomic Client+Pet modal flow).
-- [ ] **TICKET-05: Dedicated Patient Chart Route (`/patients/:id`)**
+- [x] **TICKET-05: Dedicated Patient Chart Route (`/patients/:id`)**
   - Promote `PatientHistoryModal` to `/patients/:id` matching `docs/mockups/Καρτέλα Ασθενούς*`.
   - Sticky header, microchip copy chip, critical alerts bar, touch-scrollable pill tabs (`SOAP`, `Εμβολιασμοί`, `Ταυτοποίηση`).
 - [ ] **TICKET-06: Appointments Calendar (Tablet/Mobile Agenda) & Dashboard**

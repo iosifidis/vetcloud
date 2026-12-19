@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import PatientsPage from '../PatientsPage';
 
 const mockUsePatients = vi.fn();
@@ -47,7 +48,11 @@ describe('PatientsPage', () => {
   });
 
   it('renders patient list and filters by species pills', () => {
-    render(<PatientsPage />);
+    render(
+      <MemoryRouter>
+        <PatientsPage />
+      </MemoryRouter>
+    );
 
     expect(screen.getByRole('button', { name: 'Όλα (2)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Σκύλος (1)' })).toBeInTheDocument();
@@ -63,7 +68,11 @@ describe('PatientsPage', () => {
   });
 
   it('filters patients by search query (name or microchip)', () => {
-    render(<PatientsPage />);
+    render(
+      <MemoryRouter>
+        <PatientsPage />
+      </MemoryRouter>
+    );
 
     const search = screen.getByLabelText('Αναζήτηση ασθενών');
     fireEvent.change(search, { target: { value: '900118000452910' } });

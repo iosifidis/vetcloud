@@ -8,6 +8,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import OIDCCallbackPage from "./pages/OIDCCallbackPage";
 import PatientsPage from "./pages/PatientsPage";
+import PatientDetailPage from "./pages/PatientDetailPage";
 import UsersPage from "./pages/UsersPage";
 import ProfilePage from "./pages/ProfilePage";
 import TenantSettingsPage from "./pages/TenantSettingsPage";
@@ -46,6 +47,7 @@ function App() {
               <Route path="/appointments" element={<AppointmentsPage />} />
               <Route path="/clients" element={<ClientsPage />} />
               <Route path="/patients" element={<PatientsPage />} />
+              <Route path="/patients/:id" element={<PatientDetailPage />} />
               <Route path="/financials" element={<FinancialsPage />} />
               <Route path="/users" element={<UsersPage />} />
               <Route path="/profile" element={<ProfilePage />} />
