@@ -49,6 +49,12 @@ const NavIcon = ({ name, className = 'w-5 h-5 shrink-0' }) => {
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
         </svg>
       );
+    case 'inventory':
+      return (
+        <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+      );
     case 'financials':
       return (
         <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -144,6 +150,7 @@ const MainLayout = ({ children }) => {
     { to: '/clients', label: 'Πελάτες', mobileLabel: 'Πελάτες', icon: 'clients', enabled: isModuleEnabled('clients') },
     { to: '/patients', label: 'Ασθενείς', mobileLabel: 'Ασθενείς', icon: 'patients', enabled: isModuleEnabled('patients') },
     { to: '/vaccinations', label: 'Εμβολιασμοί', icon: 'vaccinations', enabled: true },
+    { to: '/inventory', label: 'Αποθήκη', icon: 'inventory', enabled: true },
     { to: '/financials', label: 'Οικονομικά', icon: 'financials', enabled: true },
   ].filter((item) => item.enabled);
 
@@ -467,6 +474,21 @@ const MainLayout = ({ children }) => {
               >
                 <NavIcon name="vaccinations" />
                 <span>Εμβολιασμοί</span>
+              </NavLink>
+
+              <NavLink
+                to="/inventory"
+                onClick={() => setIsMobileDrawerOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 min-h-[48px] px-4 rounded-xl text-sm font-semibold ${
+                    isActive
+                      ? 'bg-[#0F766E] text-white dark:bg-[#14B8A6] dark:text-slate-950'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`
+                }
+              >
+                <NavIcon name="inventory" />
+                <span>Αποθήκη</span>
               </NavLink>
 
               <NavLink

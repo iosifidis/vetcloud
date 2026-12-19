@@ -115,3 +115,15 @@ export const vaccinationsAPI = {
   update: (id, data) => api.put(`/api/vaccinations/${id}`, data),
   delete: (id) => api.delete(`/api/vaccinations/${id}`),
 };
+
+/**
+ * Inventory & Medications API calls.
+ */
+export const inventoryAPI = {
+  list: (params) => api.get('/api/inventory', { params }),
+  create: (data) => api.post('/api/inventory', data),
+  update: (id, data) => api.put(`/api/inventory/${id}`, data),
+  remove: (id) => api.delete(`/api/inventory/${id}`),
+  addMovement: (id, data) => api.post(`/api/inventory/${id}/movements`, data),
+  listMovements: (id) => api.get(`/api/inventory/${id}/movements`),
+};
