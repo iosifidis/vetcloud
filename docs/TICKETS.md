@@ -30,5 +30,5 @@
 - [x] **TICKET-11: Billing, Receipts & myDATA Readiness (`DB + Go API + UI`)**
 - [x] **TICKET-12: SMTP Configuration & Email Notification Service**
   - Settings UI (tab *«Email / SMTP»* στο `/settings/tenant`), AES-256-GCM storage, `POST /api/settings/smtp/test` και σύνδεση με τις υπενθυμίσεις εμβολιασμών/ραντεβού.
-- [ ] **TICKET-13: In-App & Web Push Notifications (PWA)**
+- [x] **TICKET-13: In-App & Web Push Notifications (PWA)**
   - Πίνακας `notifications` + `push_subscriptions`, καμπανάκι/dropdown στο header, Service Worker + VAPID keys για tablet/mobile push alerts.

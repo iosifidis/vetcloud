@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTenant } from '../context/TenantContext';
-import { searchAPI } from '../api';
+import { notificationsAPI, searchAPI } from '../api';
 import { useDebounce } from '../hooks/useDebounce';
 import { ThemeToggle } from './ui';
 
@@ -100,8 +100,14 @@ const NavIcon = ({ name, className = 'w-5 h-5 shrink-0' }) => {
 const MainLayout = ({ children }) => {
   const { user, logout } = useAuth();
   const { settings, isModuleEnabled } = useTenant();
+  const navigate = useNavigate();
   const [isCollapsed, setIsCollapsed] = useState(getInitialCollapsed);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const notifContainerRef = useRef(null);
 
   const [globalQuery, setGlobalQuery] = useState('');
   const [searchResults, setSearchResults] = useState(null);
@@ -139,10 +145,56 @@ const MainLayout = ({ children }) => {
       if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
         setIsSearchOpen(false);
       }
+      if (notifContainerRef.current && !notifContainerRef.current.contains(e.target)) {
+        setIsNotifOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    if (typeof notificationsAPI?.list !== 'function') return;
+    notificationsAPI
+      .list()
+      .then((res) => {
+        if (!mounted || !res?.data) return;
+        setNotifications(Array.isArray(res.data.notifications) ? res.data.notifications : []);
+        setUnreadCount(Number(res.data.unreadCount || 0));
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleNotificationClick = async (notif) => {
+    if (!notif.isRead && typeof notificationsAPI?.markRead === 'function') {
+      try {
+        await notificationsAPI.markRead(notif.id);
+        setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, isRead: true } : n)));
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      } catch {
+        // ignore
+      }
+    }
+    setIsNotifOpen(false);
+    if (notif.linkUrl) {
+      navigate(notif.linkUrl);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    if (typeof notificationsAPI?.markAllRead !== 'function') return;
+    try {
+      await notificationsAPI.markAllRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+    } catch {
+      // ignore
+    }
+  };
 
   const primaryItems = [
     { to: '/', label: 'Πίνακας Ελέγχου', mobileLabel: 'Αρχική', icon: 'dashboard', enabled: true },
@@ -377,6 +429,81 @@ const MainLayout = ({ children }) => {
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Notification Bell */}
+            <div className="relative" ref={notifContainerRef}>
+              <button
+                type="button"
+                aria-label="Ειδοποιήσεις"
+                onClick={() => setIsNotifOpen((prev) => !prev)}
+                className="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111827] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#14B8A6]"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+                {unreadCount > 0 && (
+                  <span
+                    data-testid="notif-badge"
+                    className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#EF4444] text-white text-[11px] font-bold font-mono tabular-nums flex items-center justify-center"
+                  >
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {isNotifOpen && (
+                <div
+                  role="region"
+                  aria-label="Πίνακας ειδοποιήσεων"
+                  className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl z-40 overflow-hidden"
+                >
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-700">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white">
+                      Ειδοποιήσεις
+                    </span>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="text-xs font-semibold text-[#0F766E] dark:text-[#14B8A6] hover:underline"
+                      >
+                        Σήμανση όλων ως αναγνωσμένων
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                    {notifications.length === 0 ? (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-6">
+                        Δεν υπάρχουν ειδοποιήσεις.
+                      </p>
+                    ) : (
+                      notifications.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => handleNotificationClick(n)}
+                          className={`w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors ${
+                            !n.isRead ? 'bg-teal-50/40 dark:bg-teal-950/20' : ''
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-slate-900 dark:text-white">
+                              {n.title}
+                            </span>
+                            {!n.isRead && (
+                              <span className="w-2 h-2 rounded-full bg-[#0F766E] dark:bg-[#14B8A6] shrink-0" />
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 line-clamp-2">
+                            {n.body}
+                          </p>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <ThemeToggle />
             <Link
               to="/profile"

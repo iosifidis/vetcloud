@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import MainLayout from '../MainLayout';
 import { ThemeProvider } from '../../context/ThemeContext';
+import { notificationsAPI } from '../../api';
 
 const mockUseAuth = vi.fn();
 const mockUseTenant = vi.fn();
@@ -13,6 +14,17 @@ vi.mock('../../context/AuthContext', () => ({
 
 vi.mock('../../context/TenantContext', () => ({
   useTenant: () => mockUseTenant(),
+}));
+
+vi.mock('../../api', () => ({
+  notificationsAPI: {
+    list: vi.fn(),
+    markRead: vi.fn(),
+    markAllRead: vi.fn(),
+  },
+  searchAPI: {
+    global: vi.fn(),
+  },
 }));
 
 const renderLayout = () =>
@@ -32,6 +44,14 @@ describe('MainLayout', () => {
     mockUseTenant.mockReturnValue({
       settings: { clinicName: 'Κλινική Αθηνών', logoUrl: '' },
       isModuleEnabled: () => true,
+    });
+    notificationsAPI.list.mockResolvedValue({
+      data: {
+        notifications: [
+          { id: 1, title: 'Εμβολιασμός Μαξ', body: 'Λήγει σε 5 ημέρες', linkUrl: '/patients/10', isRead: false },
+        ],
+        unreadCount: 1,
+      },
     });
   });
 
@@ -82,5 +102,24 @@ describe('MainLayout', () => {
     expect(drawer).toHaveTextContent('Οικονομικά');
     expect(drawer).toHaveTextContent('Προφίλ');
     expect(drawer).toHaveTextContent('Αποσύνδεση');
+  });
+
+  it('renders notification bell with unread badge and toggles notification panel', async () => {
+    mockUseAuth.mockReturnValue({
+      user: { id: 1, username: 'vet1', firstName: 'Ελένη', lastName: 'Π.', role: 'VET' },
+      logout: vi.fn(),
+    });
+
+    renderLayout();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('notif-badge')).toHaveTextContent('1');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ειδοποιήσεις' }));
+    const panel = screen.getByRole('region', { name: 'Πίνακας ειδοποιήσεων' });
+    expect(panel).toBeInTheDocument();
+    expect(panel).toHaveTextContent('Εμβολιασμός Μαξ');
+    expect(panel).toHaveTextContent('Σήμανση όλων ως αναγνωσμένων');
   });
 });

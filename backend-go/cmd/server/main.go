@@ -24,6 +24,7 @@ import (
 	"github.com/iosifidis/vetcloud/internal/inventory"
 	"github.com/iosifidis/vetcloud/internal/medicalrecord"
 	"github.com/iosifidis/vetcloud/internal/middleware"
+	"github.com/iosifidis/vetcloud/internal/notification"
 	"github.com/iosifidis/vetcloud/internal/oidcauth"
 	"github.com/iosifidis/vetcloud/internal/patient"
 	"github.com/iosifidis/vetcloud/internal/resource"
@@ -65,7 +66,7 @@ func main() {
 			log.Fatalf("failed to connect to catalog database: %v", err)
 		}
 		defer catalogPool.Close()
-		
+
 		if err := catalogPool.Ping(ctx); err != nil {
 			log.Fatalf("failed to ping catalog database: %v", err)
 		}
@@ -135,6 +136,7 @@ func main() {
 	vaccination.RegisterRoutes(r, pool, authSvc, settingsSvc)
 	inventory.RegisterRoutes(r, pool, authSvc)
 	billing.RegisterRoutes(r, pool, authSvc)
+	notification.RegisterRoutes(r, pool, authSvc)
 
 	// Register settings and OIDC handlers
 	settings.RegisterRoutes(r, settingsSvc, authSvc)

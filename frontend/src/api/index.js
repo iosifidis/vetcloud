@@ -149,3 +149,14 @@ export const smtpAPI = {
   update: (data) => api.put('/api/settings/smtp', data),
   sendTest: (to) => api.post('/api/settings/smtp/test', { to }),
 };
+
+/**
+ * In-App & Web Push Notifications API calls.
+ */
+export const notificationsAPI = {
+  list: () => api.get('/api/notifications'),
+  markRead: (id) => api.put(`/api/notifications/${id}/read`),
+  markAllRead: () => api.put('/api/notifications/read-all'),
+  subscribePush: (data) => api.post('/api/notifications/push/subscribe', data),
+  unsubscribePush: (endpoint) => api.delete('/api/notifications/push/unsubscribe', { data: { endpoint } }),
+};

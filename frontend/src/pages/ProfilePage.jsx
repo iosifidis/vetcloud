@@ -31,6 +31,7 @@ const ProfilePage = () => {
   });
   const [savingPw, setSavingPw] = useState(false);
   const [pwMessage, setPwMessage] = useState({ type: '', text: '' });
+  const [pushStatus, setPushStatus] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -101,6 +102,25 @@ const ProfilePage = () => {
       });
     } finally {
       setSavingPw(false);
+    }
+  };
+
+  const handleEnablePush = async () => {
+    setPushStatus('');
+    if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) {
+      setPushStatus('Οι ειδοποιήσεις Push δεν υποστηρίζονται από αυτόν τον περιηγητή.');
+      return;
+    }
+    try {
+      const permission = await window.Notification.requestPermission();
+      if (permission !== 'granted') {
+        setPushStatus('Η άδεια ειδοποιήσεων απορρίφθηκε.');
+        return;
+      }
+      await navigator.serviceWorker.register('/sw.js');
+      setPushStatus('Το Service Worker καταχωρήθηκε και οι ειδοποιήσεις ενεργοποιήθηκαν.');
+    } catch {
+      setPushStatus('Αδυναμία ενεργοποίησης ειδοποιήσεων Push σε αυτό το περιβάλλον.');
     }
   };
 
@@ -243,6 +263,28 @@ const ProfilePage = () => {
             </Button>
           </div>
         </form>
+      </Card>
+
+      {/* Push Notifications Card */}
+      <Card className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              Ειδοποιήσεις Push (Tablet / Κινητό)
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Ενεργοποίηση ειδοποιήσεων συσκευής μέσω PWA Service Worker
+            </p>
+          </div>
+          <Button type="button" variant="secondary" onClick={handleEnablePush}>
+            Ενεργοποίηση Push
+          </Button>
+        </div>
+        {pushStatus && (
+          <p role="status" className="text-xs font-medium text-[#0F766E] dark:text-[#14B8A6]">
+            {pushStatus}
+          </p>
+        )}
       </Card>
 
       {/* Appearance Card */}
