@@ -46,6 +46,8 @@ func RegisterRoutes(r chi.Router, cfg *config.Config, pool *pgxpool.Pool, authSv
 
 		// Any authenticated user can list vets (needed for appointment form)
 		r.Get("/vets", h.ListVets)
+		// Current user password change
+		r.Post("/me/password", h.ChangePassword)
 		// Profile access — owner or ADMIN
 		r.Get("/{id}", h.GetByID)
 		r.Put("/{id}", h.Update)
@@ -67,6 +69,8 @@ type userResponse struct {
 	LastName  string `json:"lastName"`
 	IsActive  bool   `json:"isActive"`
 	RoleName  string `json:"roleName"`
+	Specialty string `json:"specialty,omitempty"`
+	AvatarURL string `json:"avatarUrl,omitempty"`
 }
 
 type userDetailResponse struct {
@@ -88,6 +92,13 @@ type userUpdateRequest struct {
 	FirstName *string `json:"firstName"`
 	LastName  *string `json:"lastName"`
 	IsActive  *bool   `json:"isActive"`
+	Specialty *string `json:"specialty"`
+	AvatarURL *string `json:"avatarUrl"`
+}
+
+type changePasswordRequest struct {
+	CurrentPassword string `json:"currentPassword"`
+	NewPassword     string `json:"newPassword"`
 }
 
 // --- Handlers ---
@@ -181,6 +192,10 @@ func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
 			RoleName:  u.RoleName,
 		},
 		RolePermissions: u.RolePermissions,
+	}
+	if fields, err := h.getQueries(r).GetUserProfileFields(r.Context(), id); err == nil {
+		res.Specialty = helpers.TextVal(fields.Specialty)
+		res.AvatarURL = helpers.TextVal(fields.AvatarUrl)
 	}
 	middleware.RespondJSON(w, http.StatusOK, res)
 }
@@ -317,14 +332,30 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	middleware.RespondJSON(w, http.StatusOK, userResponse{
+	if req.Specialty != nil || req.AvatarURL != nil {
+		var specVal, avatarVal pgtype.Text
+		if req.Specialty != nil {
+			specVal = helpers.PgText(*req.Specialty)
+		}
+		if req.AvatarURL != nil {
+			avatarVal = helpers.PgText(*req.AvatarURL)
+		}
+		_ = h.getQueries(r).UpdateUserProfileFields(r.Context(), id, specVal, avatarVal)
+	}
+
+	resp := userResponse{
 		ID:        u.ID,
 		Username:  u.Username,
 		Email:     helpers.TextVal(u.Email),
 		FirstName: helpers.TextVal(u.FirstName),
 		LastName:  helpers.TextVal(u.LastName),
 		IsActive:  u.IsActive,
-	})
+	}
+	if fields, err := h.getQueries(r).GetUserProfileFields(r.Context(), id); err == nil {
+		resp.Specialty = helpers.TextVal(fields.Specialty)
+		resp.AvatarURL = helpers.TextVal(fields.AvatarUrl)
+	}
+	middleware.RespondJSON(w, http.StatusOK, resp)
 }
 
 // Delete deletes a user.
@@ -344,6 +375,80 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// ChangePassword updates the authenticated user's password after verifying currentPassword.
+func (h *Handler) ChangePassword(w http.ResponseWriter, r *http.Request) {
+	caller := auth.UserFromContext(r.Context())
+	if caller == nil {
+		middleware.RespondJSON(w, http.StatusUnauthorized, middleware.ErrorResponse{
+			Error: "Unauthorized",
+		})
+		return
+	}
+
+	var req changePasswordRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		middleware.RespondJSON(w, http.StatusBadRequest, middleware.ErrorResponse{
+			Error: "Bad Request", Message: "invalid request body",
+		})
+		return
+	}
+
+	if msg := validatePasswordChange(req.CurrentPassword, req.NewPassword); msg != "" {
+		middleware.RespondJSON(w, http.StatusBadRequest, middleware.ErrorResponse{
+			Error: "Bad Request", Message: msg,
+		})
+		return
+	}
+
+	u, err := h.getQueries(r).GetUserByID(r.Context(), caller.UserID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			middleware.RespondJSON(w, http.StatusNotFound, middleware.ErrorResponse{
+				Error: "Not Found", Message: "user not found",
+			})
+			return
+		}
+		middleware.RespondError(w, err)
+		return
+	}
+
+	if err := h.authSvc.CheckPassword(u.PasswordHash, req.CurrentPassword); err != nil {
+		middleware.RespondJSON(w, http.StatusUnauthorized, middleware.ErrorResponse{
+			Error: "Unauthorized", Message: "current password is incorrect",
+		})
+		return
+	}
+
+	newHash, err := h.authSvc.HashPassword(req.NewPassword)
+	if err != nil {
+		middleware.RespondError(w, err)
+		return
+	}
+
+	if err := h.getQueries(r).UpdateUserPassword(r.Context(), caller.UserID, newHash); err != nil {
+		log.Printf("ERROR: update user password: %v", err)
+		middleware.RespondError(w, err)
+		return
+	}
+
+	middleware.RespondJSON(w, http.StatusOK, map[string]string{
+		"message": "password updated successfully",
+	})
+}
+
+func validatePasswordChange(currentPassword, newPassword string) string {
+	if currentPassword == "" || newPassword == "" {
+		return "currentPassword and newPassword are required"
+	}
+	if len(newPassword) < 8 {
+		return "newPassword must be at least 8 characters"
+	}
+	if currentPassword == newPassword {
+		return "newPassword must be different from currentPassword"
+	}
+	return ""
 }
 
 // --- Helpers ---

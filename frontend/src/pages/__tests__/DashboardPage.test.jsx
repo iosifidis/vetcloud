@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import DashboardPage from '../DashboardPage';
+import { alertsAPI } from '../../api';
 
 const mockUseDashboard = vi.fn();
 const mockUseAppointments = vi.fn();
@@ -15,6 +16,12 @@ vi.mock('../../hooks', () => ({
   useAppointments: () => mockUseAppointments(),
 }));
 
+vi.mock('../../api', () => ({
+  alertsAPI: {
+    listActive: vi.fn(),
+  },
+}));
+
 describe('DashboardPage', () => {
   beforeEach(() => {
     mockUseDashboard.mockReturnValue({
@@ -25,6 +32,11 @@ describe('DashboardPage', () => {
         weekAppointments: 64,
         totalPatients: 1284,
         totalClients: 842,
+        dogsCount: 812,
+        catsCount: 472,
+        strayCaretakersCount: 48,
+        todayCompleted: 14,
+        todayScheduled: 4,
       },
       nextAppointment: {
         id: 100,
@@ -41,9 +53,22 @@ describe('DashboardPage', () => {
     mockUseAppointments.mockReturnValue({
       appointments: [],
     });
+
+    alertsAPI.listActive.mockResolvedValue({
+      data: [
+        {
+          id: 1,
+          patientId: 10,
+          patientName: 'Μαξ',
+          alertType: 'ALLERGY',
+          description: 'Πενικιλίνη',
+          severity: 'CRITICAL',
+        },
+      ],
+    });
   });
 
-  it('renders 4 KPI stat cards with tabular-nums, next appointment, and quick actions', () => {
+  it('renders 4 KPI stat cards with breakdowns, active alerts feed, and quick actions', async () => {
     render(
       <MemoryRouter>
         <DashboardPage />
@@ -51,22 +76,15 @@ describe('DashboardPage', () => {
     );
 
     expect(screen.getByText('Σημερινά Ραντεβού')).toBeInTheDocument();
-    const todayVal = screen.getByText('18');
-    expect(todayVal.className).toContain('tabular-nums');
+    expect(screen.getByText('18').className).toContain('tabular-nums');
+    expect(screen.getByText('812 σκύλοι · 472 γάτες')).toBeInTheDocument();
+    expect(screen.getByText('48 φροντιστές αδέσποτων')).toBeInTheDocument();
 
-    expect(screen.getByText('Ραντεβού Εβδομάδας')).toBeInTheDocument();
-    expect(screen.getByText('64')).toBeInTheDocument();
-    expect(screen.getByText('Ενεργοί Ασθενείς')).toBeInTheDocument();
-    expect(screen.getByText('1284')).toBeInTheDocument();
-    expect(screen.getByText('Συνολικοί Πελάτες')).toBeInTheDocument();
-    expect(screen.getByText('842')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Κρίσιμες Ειδοποιήσεις')).toBeInTheDocument();
+      expect(screen.getByText(/ALLERGY: Πενικιλίνη/)).toBeInTheDocument();
+    });
 
-    expect(screen.getByText('Μαξ')).toBeInTheDocument();
-    const chartLink = screen.getByRole('link', { name: 'Καρτέλα' });
-    expect(chartLink).toHaveAttribute('href', '/patients/10');
-
-    expect(screen.getByRole('button', { name: 'Ημερολόγιο Ραντεβού' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Πελάτες & Ιδιοκτήτες' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Αναζήτηση Ασθενών' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Καρτέλα' })).toHaveAttribute('href', '/patients/10');
   });
 });

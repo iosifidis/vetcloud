@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTenant } from '../context/TenantContext';
+import { searchAPI } from '../api';
+import { useDebounce } from '../hooks/useDebounce';
 import { ThemeToggle } from './ui';
 
 const SIDEBAR_STORAGE_KEY = 'vetcloud_sidebar_collapsed';
@@ -89,11 +91,46 @@ const MainLayout = ({ children }) => {
   const [isCollapsed, setIsCollapsed] = useState(getInitialCollapsed);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
+  const [globalQuery, setGlobalQuery] = useState('');
+  const [searchResults, setSearchResults] = useState(null);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchContainerRef = useRef(null);
+  const debouncedQuery = useDebounce(globalQuery, 250);
+
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'ROLE_ADMIN';
 
   useEffect(() => {
     window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(isCollapsed));
   }, [isCollapsed]);
+
+  useEffect(() => {
+    if (!debouncedQuery.trim()) {
+      return;
+    }
+    let mounted = true;
+    searchAPI
+      .global(debouncedQuery.trim())
+      .then((res) => {
+        if (mounted) {
+          setSearchResults(res.data);
+          setIsSearchOpen(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [debouncedQuery]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
+        setIsSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const primaryItems = [
     { to: '/', label: 'Πίνακας Ελέγχου', mobileLabel: 'Αρχική', icon: 'dashboard', enabled: true },
@@ -253,6 +290,78 @@ const MainLayout = ({ children }) => {
             </div>
           </div>
 
+          <div className="flex-1 max-w-md hidden sm:block relative" ref={searchContainerRef}>
+            <input
+              type="search"
+              aria-label="Καθολική αναζήτηση"
+              placeholder="Αναζήτηση πελάτη, ΑΦΜ, τηλεφώνου ή Microchip..."
+              value={globalQuery}
+              onChange={(e) => {
+                const val = e.target.value;
+                setGlobalQuery(val);
+                if (!val.trim()) {
+                  setSearchResults(null);
+                  setIsSearchOpen(false);
+                }
+              }}
+              onFocus={() => {
+                if (searchResults) setIsSearchOpen(true);
+              }}
+              className="w-full min-h-[44px] px-4 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 dark:focus:ring-[#14B8A6]/30"
+            />
+            {isSearchOpen && searchResults && (
+              <div className="absolute left-0 right-0 mt-1.5 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-40 max-h-80 overflow-y-auto p-2 space-y-2">
+                {searchResults.patients?.length > 0 && (
+                  <div>
+                    <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Ασθενείς
+                    </div>
+                    {searchResults.patients.map((p) => (
+                      <Link
+                        key={`p-${p.id}`}
+                        to={`/patients/${p.id}`}
+                        onClick={() => setIsSearchOpen(false)}
+                        className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-sm"
+                      >
+                        <span className="font-semibold text-slate-900 dark:text-white">{p.name}</span>
+                        <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                          {p.microchipNumber || p.passportNumber || p.ownerName}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {searchResults.clients?.length > 0 && (
+                  <div>
+                    <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Πελάτες
+                    </div>
+                    {searchResults.clients.map((c) => (
+                      <Link
+                        key={`c-${c.id}`}
+                        to="/clients"
+                        onClick={() => setIsSearchOpen(false)}
+                        className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-sm"
+                      >
+                        <span className="font-semibold text-slate-900 dark:text-white">
+                          {c.firstName} {c.lastName}
+                        </span>
+                        <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                          {c.phone || c.afm || c.email}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {!searchResults.patients?.length && !searchResults.clients?.length && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-3">
+                    Δεν βρέθηκαν αποτελέσματα.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Link
@@ -388,7 +497,79 @@ const MainLayout = ({ children }) => {
             </div>
 
             <div className="pt-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
+              <div className="flex-1 max-w-md hidden sm:block relative" ref={searchContainerRef}>
+            <input
+              type="search"
+              aria-label="Καθολική αναζήτηση"
+              placeholder="Αναζήτηση πελάτη, ΑΦΜ, τηλεφώνου ή Microchip..."
+              value={globalQuery}
+              onChange={(e) => {
+                const val = e.target.value;
+                setGlobalQuery(val);
+                if (!val.trim()) {
+                  setSearchResults(null);
+                  setIsSearchOpen(false);
+                }
+              }}
+              onFocus={() => {
+                if (searchResults) setIsSearchOpen(true);
+              }}
+              className="w-full min-h-[44px] px-4 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 dark:focus:ring-[#14B8A6]/30"
+            />
+            {isSearchOpen && searchResults && (
+              <div className="absolute left-0 right-0 mt-1.5 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-40 max-h-80 overflow-y-auto p-2 space-y-2">
+                {searchResults.patients?.length > 0 && (
+                  <div>
+                    <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Ασθενείς
+                    </div>
+                    {searchResults.patients.map((p) => (
+                      <Link
+                        key={`p-${p.id}`}
+                        to={`/patients/${p.id}`}
+                        onClick={() => setIsSearchOpen(false)}
+                        className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-sm"
+                      >
+                        <span className="font-semibold text-slate-900 dark:text-white">{p.name}</span>
+                        <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                          {p.microchipNumber || p.passportNumber || p.ownerName}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {searchResults.clients?.length > 0 && (
+                  <div>
+                    <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Πελάτες
+                    </div>
+                    {searchResults.clients.map((c) => (
+                      <Link
+                        key={`c-${c.id}`}
+                        to="/clients"
+                        onClick={() => setIsSearchOpen(false)}
+                        className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-sm"
+                      >
+                        <span className="font-semibold text-slate-900 dark:text-white">
+                          {c.firstName} {c.lastName}
+                        </span>
+                        <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                          {c.phone || c.afm || c.email}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {!searchResults.patients?.length && !searchResults.clients?.length && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-3">
+                    Δεν βρέθηκαν αποτελέσματα.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
                 <ThemeToggle />
                 <span className="text-sm font-medium text-slate-600 dark:text-slate-300">Θέμα</span>
               </div>

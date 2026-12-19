@@ -41,10 +41,16 @@ func RegisterRoutes(r chi.Router, cfg *config.Config, pool *pgxpool.Pool, authSv
 // --- Response type ---
 
 type statsResponse struct {
-	TotalClients      int32 `json:"totalClients"`
-	TotalPatients     int32 `json:"totalPatients"`
-	TodayAppointments int32 `json:"todayAppointments"`
-	WeekAppointments  int32 `json:"weekAppointments"`
+	TotalClients         int32 `json:"totalClients"`
+	TotalPatients        int32 `json:"totalPatients"`
+	TodayAppointments    int32 `json:"todayAppointments"`
+	WeekAppointments     int32 `json:"weekAppointments"`
+	DogsCount            int32 `json:"dogsCount"`
+	CatsCount            int32 `json:"catsCount"`
+	NewClientsMonth      int32 `json:"newClientsMonth"`
+	StrayCaretakersCount int32 `json:"strayCaretakersCount"`
+	TodayCompleted       int32 `json:"todayCompleted"`
+	TodayScheduled       int32 `json:"todayScheduled"`
 }
 
 // GetStats returns aggregated dashboard statistics.
@@ -57,9 +63,15 @@ func (h *Handler) GetStats(w http.ResponseWriter, r *http.Request) {
 	}
 
 	middleware.RespondJSON(w, http.StatusOK, statsResponse{
-		TotalClients:      stats.TotalClients,
-		TotalPatients:     stats.TotalPatients,
-		TodayAppointments: stats.TodayAppointments,
-		WeekAppointments:  stats.WeekAppointments,
+		TotalClients:         stats.TotalClients,
+		TotalPatients:        stats.TotalPatients,
+		TodayAppointments:    stats.TodayAppointments,
+		WeekAppointments:     stats.WeekAppointments,
+		DogsCount:            stats.DogsCount,
+		CatsCount:            stats.CatsCount,
+		NewClientsMonth:      stats.NewClientsMonth,
+		StrayCaretakersCount: stats.StrayCaretakersCount,
+		TodayCompleted:       stats.TodayCompleted,
+		TodayScheduled:       stats.TodayScheduled,
 	})
 }

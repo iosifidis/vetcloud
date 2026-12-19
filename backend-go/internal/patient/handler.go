@@ -36,6 +36,8 @@ func (h *Handler) getQueries(r *http.Request) *db.Queries {
 func RegisterRoutes(r chi.Router, cfg *config.Config, pool *pgxpool.Pool, authSvc *auth.Service) {
 	h := &Handler{defaultQueries: db.New(pool)}
 
+	r.With(auth.Middleware(authSvc)).Get("/api/alerts/active", h.ListActiveAlerts)
+
 	r.Route("/api/patients", func(r chi.Router) {
 		r.Use(auth.Middleware(authSvc))
 
@@ -68,6 +70,7 @@ type patientResponse struct {
 	IsDobApproximate  bool    `json:"isDobApproximate"`
 	MicrochipNumber   string  `json:"microchipNumber"`
 	MicrochipDate     string  `json:"microchipDate"`
+	PassportNumber    string  `json:"passportNumber"`
 	IsSterilized      bool    `json:"isSterilized"`
 	SterilizationDate string  `json:"sterilizationDate"`
 	Weight            float32 `json:"weight"`
@@ -87,6 +90,7 @@ type patientRequest struct {
 	IsDobApproximate  *bool    `json:"isDobApproximate"`
 	MicrochipNumber   string   `json:"microchipNumber"`
 	MicrochipDate     string   `json:"microchipDate"`
+	PassportNumber    string   `json:"passportNumber"`
 	IsSterilized      *bool    `json:"isSterilized"`
 	SterilizationDate string   `json:"sterilizationDate"`
 	Weight            *float32 `json:"weight"`
@@ -130,7 +134,11 @@ func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
 		middleware.RespondError(w, err)
 		return
 	}
-	middleware.RespondJSON(w, http.StatusOK, mapPatient(p))
+	resp := mapPatient(p)
+	if passport, err := h.getQueries(r).GetPatientPassport(r.Context(), id); err == nil {
+		resp.PassportNumber = helpers.TextVal(passport)
+	}
+	middleware.RespondJSON(w, http.StatusOK, resp)
 }
 
 // ListByOwner returns all patients for a specific client.
@@ -199,7 +207,14 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		middleware.RespondError(w, err)
 		return
 	}
-	middleware.RespondJSON(w, http.StatusOK, mapPatient(p))
+	if req.PassportNumber != "" {
+		_ = h.getQueries(r).SetPatientPassport(r.Context(), id, helpers.PgText(req.PassportNumber))
+	}
+	resp := mapPatient(p)
+	if passport, err := h.getQueries(r).GetPatientPassport(r.Context(), id); err == nil {
+		resp.PassportNumber = helpers.TextVal(passport)
+	}
+	middleware.RespondJSON(w, http.StatusOK, resp)
 }
 
 // Delete removes a patient.

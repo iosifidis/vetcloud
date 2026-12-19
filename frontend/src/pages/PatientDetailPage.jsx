@@ -207,6 +207,7 @@ const PatientDetailPage = () => {
       birthDate: patient.birthDate ? String(patient.birthDate).slice(0, 10) : '',
       weight: patient.weight ?? '',
       microchipNumber: patient.microchipNumber || '',
+      passportNumber: patient.passportNumber || '',
       isSterilized: Boolean(patient.isSterilized),
     });
     setIsEditModalOpen(true);
@@ -608,6 +609,12 @@ const PatientDetailPage = () => {
               <span className="text-xs text-slate-500 dark:text-slate-400 block">Ημ. Τοποθέτησης Microchip</span>
               <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
                 {formatDateGR(patient.microchipDate)}
+              </span>
+            </div>
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
+              <span className="text-xs text-slate-500 dark:text-slate-400 block">Αριθμός Διαβατηρίου</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
+                {patient.passportNumber || '—'}
               </span>
             </div>
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">

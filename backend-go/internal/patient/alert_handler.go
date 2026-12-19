@@ -32,6 +32,42 @@ type alertResponse struct {
 	CreatedAt   string `json:"createdAt"`
 }
 
+type activeAlertResponse struct {
+	alertResponse
+	PatientName string `json:"patientName"`
+	Species     string `json:"species"`
+	OwnerName   string `json:"ownerName"`
+}
+
+// ListActiveAlerts returns active alerts across all patients for the dashboard feed.
+func (h *Handler) ListActiveAlerts(w http.ResponseWriter, r *http.Request) {
+	alerts, err := h.getQueries(r).ListActiveAlerts(r.Context())
+	if err != nil {
+		log.Printf("ERROR: list active alerts: %v", err)
+		middleware.RespondError(w, err)
+		return
+	}
+
+	result := make([]activeAlertResponse, len(alerts))
+	for i, a := range alerts {
+		result[i] = activeAlertResponse{
+			alertResponse: alertResponse{
+				ID:          a.ID,
+				PatientID:   a.PatientID,
+				AlertType:   a.AlertType,
+				Description: a.Description,
+				Severity:    a.Severity,
+				IsActive:    helpers.BoolVal(a.IsActive),
+				CreatedAt:   helpers.TimeVal(a.CreatedAt),
+			},
+			PatientName: a.PatientName,
+			Species:     a.Species,
+			OwnerName:   a.OwnerName,
+		}
+	}
+	middleware.RespondJSON(w, http.StatusOK, result)
+}
+
 // --- Alert handlers ---
 
 // ListAlerts returns all alerts for a patient.

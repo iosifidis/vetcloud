@@ -107,12 +107,23 @@ const PatientForm = ({ formData, onChange, onSubmit, onCancel, isEdit = false, s
           className="font-mono tabular-nums"
         />
 
-        <div className="sm:col-span-2">
+        <div>
           <Input
             id="pf-microchipNumber"
             name="microchipNumber"
             label="Microchip"
             value={formData.microchipNumber || ''}
+            onChange={handleChange}
+            className="font-mono tabular-nums"
+          />
+        </div>
+
+        <div>
+          <Input
+            id="pf-passportNumber"
+            name="passportNumber"
+            label="Αριθμός Διαβατηρίου"
+            value={formData.passportNumber || ''}
             onChange={handleChange}
             className="font-mono tabular-nums"
           />

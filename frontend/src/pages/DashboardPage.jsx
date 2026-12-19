@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useAppointments, useDashboard } from '../hooks';
+import { alertsAPI } from '../api';
 import { Badge, Button, Card } from '../components/ui';
 
 const formatTime = (iso) => {
@@ -27,6 +28,22 @@ const DashboardPage = () => {
   const { user } = useAuth();
   const { stats, nextAppointment, loading, error } = useDashboard();
   const { appointments } = useAppointments();
+  const [activeAlerts, setActiveAlerts] = useState([]);
+
+  useEffect(() => {
+    let mounted = true;
+    alertsAPI
+      .listActive()
+      .then((res) => {
+        if (mounted && Array.isArray(res.data)) {
+          setActiveAlerts(res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const todayAppointments = useMemo(
     () =>
@@ -45,10 +62,30 @@ const DashboardPage = () => {
   });
 
   const statTiles = [
-    { label: 'Σημερινά Ραντεβού', value: stats?.todayAppointments ?? 0, accent: 'text-[#0F766E] dark:text-[#14B8A6]' },
-    { label: 'Ραντεβού Εβδομάδας', value: stats?.weekAppointments ?? 0, accent: 'text-slate-900 dark:text-white' },
-    { label: 'Ενεργοί Ασθενείς', value: stats?.totalPatients ?? 0, accent: 'text-emerald-600 dark:text-emerald-400' },
-    { label: 'Συνολικοί Πελάτες', value: stats?.totalClients ?? 0, accent: 'text-slate-900 dark:text-white' },
+    {
+      label: 'Σημερινά Ραντεβού',
+      value: stats?.todayAppointments ?? 0,
+      sub: stats ? `${stats.todayCompleted ?? 0} ολοκλ. · ${stats.todayScheduled ?? 0} εκκρεμή` : null,
+      accent: 'text-[#0F766E] dark:text-[#14B8A6]',
+    },
+    {
+      label: 'Ραντεβού Εβδομάδας',
+      value: stats?.weekAppointments ?? 0,
+      sub: null,
+      accent: 'text-slate-900 dark:text-white',
+    },
+    {
+      label: 'Ενεργοί Ασθενείς',
+      value: stats?.totalPatients ?? 0,
+      sub: stats ? `${stats.dogsCount ?? 0} σκύλοι · ${stats.catsCount ?? 0} γάτες` : null,
+      accent: 'text-emerald-600 dark:text-emerald-400',
+    },
+    {
+      label: 'Συνολικοί Πελάτες',
+      value: stats?.totalClients ?? 0,
+      sub: stats ? `${stats.strayCaretakersCount ?? 0} φροντιστές αδέσποτων` : null,
+      accent: 'text-slate-900 dark:text-white',
+    },
   ];
 
   return (
@@ -88,6 +125,11 @@ const DashboardPage = () => {
             <span className={`text-2xl md:text-3xl font-bold font-mono tabular-nums block ${tile.accent}`}>
               {loading ? '—' : tile.value}
             </span>
+            {tile.sub && (
+              <span className="text-xs text-slate-500 dark:text-slate-400 block tabular-nums">
+                {tile.sub}
+              </span>
+            )}
           </Card>
         ))}
       </div>
@@ -174,35 +216,68 @@ const DashboardPage = () => {
           </Card>
         </div>
 
-        {/* Right: Quick Actions */}
-        <Card className="space-y-3 h-fit">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-            Γρήγορες Ενέργειες
-          </h2>
-          <div className="space-y-2.5">
-            <Button
-              variant="secondary"
-              className="w-full justify-start"
-              onClick={() => navigate('/appointments')}
-            >
-              Ημερολόγιο Ραντεβού
-            </Button>
-            <Button
-              variant="secondary"
-              className="w-full justify-start"
-              onClick={() => navigate('/clients')}
-            >
-              Πελάτες & Ιδιοκτήτες
-            </Button>
-            <Button
-              variant="secondary"
-              className="w-full justify-start"
-              onClick={() => navigate('/patients')}
-            >
-              Αναζήτηση Ασθενών
-            </Button>
-          </div>
-        </Card>
+        {/* Right: Critical Alerts & Quick Actions */}
+        <div className="space-y-4">
+          <Card className="space-y-3">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              Κρίσιμες Ειδοποιήσεις
+            </h2>
+            {activeAlerts.length === 0 ? (
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Δεν υπάρχουν ενεργές ειδοποιήσεις.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {activeAlerts.slice(0, 5).map((alert) => (
+                  <Link
+                    key={alert.id}
+                    to={`/patients/${alert.patientId}`}
+                    className="block p-3 rounded-xl border border-red-200 dark:border-red-900 bg-red-50/80 dark:bg-[#450A0A]/60 hover:bg-red-100/80 dark:hover:bg-[#450A0A] transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-red-800 dark:text-red-200">
+                        {alert.patientName}
+                      </span>
+                      <Badge variant="coral">{alert.severity}</Badge>
+                    </div>
+                    <p className="text-xs text-red-700 dark:text-red-300 mt-0.5">
+                      {alert.alertType}: {alert.description}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <Card className="space-y-3 h-fit">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              Γρήγορες Ενέργειες
+            </h2>
+            <div className="space-y-2.5">
+              <Button
+                variant="secondary"
+                className="w-full justify-start"
+                onClick={() => navigate('/appointments')}
+              >
+                Ημερολόγιο Ραντεβού
+              </Button>
+              <Button
+                variant="secondary"
+                className="w-full justify-start"
+                onClick={() => navigate('/clients')}
+              >
+                Πελάτες & Ιδιοκτήτες
+              </Button>
+              <Button
+                variant="secondary"
+                className="w-full justify-start"
+                onClick={() => navigate('/patients')}
+              >
+                Αναζήτηση Ασθενών
+              </Button>
+            </div>
+          </Card>
+        </div>
       </div>
     </div>
   );

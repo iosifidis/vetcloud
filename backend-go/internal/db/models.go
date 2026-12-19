@@ -58,6 +58,8 @@ type MedicalRecord struct {
 	Temperature   pgtype.Float8      `json:"temperature"`
 	CreatedAt     pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	Assessment    pgtype.Text        `json:"assessment"`
+	Plan          pgtype.Text        `json:"plan"`
 }
 
 type Patient struct {
@@ -77,6 +79,7 @@ type Patient struct {
 	IsDeceased        pgtype.Bool        `json:"is_deceased"`
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	PassportNumber    pgtype.Text        `json:"passport_number"`
 }
 
 type PatientAlert struct {
@@ -145,4 +148,6 @@ type User struct {
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 	ClientID     pgtype.Int8        `json:"client_id"`
 	OidcSub      pgtype.Text        `json:"oidc_sub"`
+	Specialty    pgtype.Text        `json:"specialty"`
+	AvatarUrl    pgtype.Text        `json:"avatar_url"`
 }

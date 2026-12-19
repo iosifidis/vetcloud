@@ -24,7 +24,7 @@
   - Refactor `UsersPage` and `TenantSettingsPage` with mobile cards and touch-friendly toggles (keep OIDC & Multi-tenant optional).
 
 ## Phase B: New Backend Modules & Mockup Parity
-- [ ] **TICKET-08: Enhanced Core APIs (Search, Active Alerts, Dashboard KPIs, Resources, Password Change)**
+- [x] **TICKET-08: Enhanced Core APIs (Search, Active Alerts, Dashboard KPIs, Resources, Password Change)**
 - [ ] **TICKET-09: Vaccinations & Preventive Care Module (`DB + Go API + UI`)**
 - [ ] **TICKET-10: Inventory & Medications Module (`DB + Go API + UI`)**
 - [ ] **TICKET-11: Billing, Receipts & myDATA Readiness (`DB + Go API + UI`)**

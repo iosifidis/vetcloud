@@ -72,6 +72,7 @@ export const usersAPI = {
   update: (id, data) => api.put(`/api/users/${id}`, data),
   deactivate: (id) => api.put(`/api/users/${id}`, { isActive: false }),
   activate: (id) => api.put(`/api/users/${id}`, { isActive: true }),
+  changePassword: (data) => api.post('/api/users/me/password', data),
   delete: (id) => api.delete(`/api/users/${id}`),
 };
 
@@ -86,8 +87,20 @@ export const dashboardAPI = {
  * Patient Alerts API calls.
  */
 export const alertsAPI = {
+  listActive: () => api.get('/api/alerts/active'),
   listByPatient: (patientId) => api.get(`/api/patients/${patientId}/alerts`),
   create: (patientId, data) => api.post(`/api/patients/${patientId}/alerts`, data),
   update: (alertId, data) => api.put(`/api/patients/alerts/${alertId}`, data),
   delete: (alertId) => api.delete(`/api/patients/alerts/${alertId}`),
+};
+
+/**
+ * Global Search & Resources API calls.
+ */
+export const searchAPI = {
+  global: (q) => api.get('/api/search', { params: { q } }),
+};
+
+export const resourcesAPI = {
+  list: () => api.get('/api/resources'),
 };

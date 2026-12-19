@@ -19,9 +19,18 @@ const ProfilePage = () => {
     firstName: user?.firstName || '',
     lastName: user?.lastName || '',
     email: user?.email || '',
+    specialty: user?.specialty || '',
   });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
+
+  const [pwForm, setPwForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [savingPw, setSavingPw] = useState(false);
+  const [pwMessage, setPwMessage] = useState({ type: '', text: '' });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -40,6 +49,7 @@ const ProfilePage = () => {
         firstName: formData.firstName,
         lastName: formData.lastName,
         email: formData.email,
+        specialty: formData.specialty,
       });
 
       const updatedUser = {
@@ -47,6 +57,7 @@ const ProfilePage = () => {
         firstName: response.data?.firstName ?? formData.firstName,
         lastName: response.data?.lastName ?? formData.lastName,
         email: response.data?.email ?? formData.email,
+        specialty: response.data?.specialty ?? formData.specialty,
       };
       if (token) {
         login(updatedUser, token);
@@ -59,6 +70,37 @@ const ProfilePage = () => {
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setPwMessage({ type: '', text: '' });
+
+    if (pwForm.newPassword.length < 8) {
+      setPwMessage({ type: 'error', text: 'Ο νέος κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες.' });
+      return;
+    }
+    if (pwForm.newPassword !== pwForm.confirmPassword) {
+      setPwMessage({ type: 'error', text: 'Οι νέοι κωδικοί δεν ταιριάζουν.' });
+      return;
+    }
+
+    setSavingPw(true);
+    try {
+      await usersAPI.changePassword({
+        currentPassword: pwForm.currentPassword,
+        newPassword: pwForm.newPassword,
+      });
+      setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setPwMessage({ type: 'success', text: 'Ο κωδικός πρόσβασης ενημερώθηκε επιτυχώς.' });
+    } catch (err) {
+      setPwMessage({
+        type: 'error',
+        text: err.response?.data?.message || 'Αποτυχία αλλαγής κωδικού.',
+      });
+    } finally {
+      setSavingPw(false);
     }
   };
 
@@ -79,7 +121,7 @@ const ProfilePage = () => {
             Προφίλ Ιατρού & Ρυθμίσεις
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Διαχείριση προσωπικών στοιχείων και προτιμήσεων εμφάνισης
+            Διαχείριση προσωπικών στοιχείων, κωδικού και προτιμήσεων εμφάνισης
           </p>
         </div>
         <Badge variant="primary">{ROLE_LABELS[user.role] || user.role || 'VET'}</Badge>
@@ -121,20 +163,83 @@ const ProfilePage = () => {
               value={formData.lastName}
               onChange={handleChange}
             />
+            <Input
+              id="email"
+              name="email"
+              label="Email Επικοινωνίας"
+              type="email"
+              value={formData.email}
+              onChange={handleChange}
+            />
+            <Input
+              id="specialty"
+              name="specialty"
+              label="Ειδικότητα"
+              type="text"
+              placeholder="π.χ. Παθολογία & Χειρουργική"
+              value={formData.specialty}
+              onChange={handleChange}
+            />
           </div>
-
-          <Input
-            id="email"
-            name="email"
-            label="Email Επικοινωνίας"
-            type="email"
-            value={formData.email}
-            onChange={handleChange}
-          />
 
           <div className="flex justify-end pt-2">
             <Button type="submit" loading={saving}>
               Αποθήκευση Αλλαγών
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Change Password Card */}
+      <Card>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+          Αλλαγή Κωδικού
+        </h2>
+
+        {pwMessage.text && (
+          <div
+            role={pwMessage.type === 'error' ? 'alert' : 'status'}
+            className={`mb-4 p-3.5 rounded-xl border text-sm font-medium ${
+              pwMessage.type === 'error'
+                ? 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
+                : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+            }`}
+          >
+            {pwMessage.text}
+          </div>
+        )}
+
+        <form onSubmit={handlePasswordChange} className="space-y-4">
+          <Input
+            id="currentPassword"
+            label="Τρέχων Κωδικός *"
+            type="password"
+            value={pwForm.currentPassword}
+            onChange={(e) => setPwForm((p) => ({ ...p, currentPassword: e.target.value }))}
+            required
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              id="newPassword"
+              label="Νέος Κωδικός *"
+              type="password"
+              value={pwForm.newPassword}
+              onChange={(e) => setPwForm((p) => ({ ...p, newPassword: e.target.value }))}
+              required
+            />
+            <Input
+              id="confirmPassword"
+              label="Επιβεβαίωση Νέου Κωδικού *"
+              type="password"
+              value={pwForm.confirmPassword}
+              onChange={(e) => setPwForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+              required
+            />
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <Button type="submit" variant="secondary" loading={savingPw}>
+              Ενημέρωση Κωδικού
             </Button>
           </div>
         </form>
