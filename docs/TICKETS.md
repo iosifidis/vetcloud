@@ -17,7 +17,7 @@
 - [x] **TICKET-05: Dedicated Patient Chart Route (`/patients/:id`)**
   - Promote `PatientHistoryModal` to `/patients/:id` matching `docs/mockups/Καρτέλα Ασθενούς*`.
   - Sticky header, microchip copy chip, critical alerts bar, touch-scrollable pill tabs (`SOAP`, `Εμβολιασμοί`, `Ταυτοποίηση`).
-- [ ] **TICKET-06: Appointments Calendar (Tablet/Mobile Agenda) & Dashboard**
+- [x] **TICKET-06: Appointments Calendar (Tablet/Mobile Agenda) & Dashboard**
   - Refactor `AppointmentsPage` (7-day strip + agenda on mobile/tablet, FullCalendar on desktop) matching `docs/mockups/Ημερολόγιο Ραντεβού*`.
   - Refactor `DashboardPage` matching `docs/mockups/Πίνακας Ελέγχου*`.
 - [ ] **TICKET-07: Admin Users & Settings Screens**
