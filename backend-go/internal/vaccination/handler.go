@@ -3,6 +3,7 @@ package vaccination
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -17,7 +18,9 @@ import (
 	"github.com/iosifidis/vetcloud/internal/auth"
 	"github.com/iosifidis/vetcloud/internal/db"
 	"github.com/iosifidis/vetcloud/internal/helpers"
+	"github.com/iosifidis/vetcloud/internal/mailer"
 	"github.com/iosifidis/vetcloud/internal/middleware"
+	"github.com/iosifidis/vetcloud/internal/settings"
 )
 
 const (
@@ -28,6 +31,7 @@ const (
 
 type Handler struct {
 	defaultQueries *db.Queries
+	settingsSvc    *settings.Service
 }
 
 func (h *Handler) getQueries(r *http.Request) *db.Queries {
@@ -38,8 +42,11 @@ func (h *Handler) getQueries(r *http.Request) *db.Queries {
 	return h.defaultQueries
 }
 
-func RegisterRoutes(r chi.Router, pool *pgxpool.Pool, authSvc *auth.Service) {
-	h := &Handler{defaultQueries: db.New(pool)}
+func RegisterRoutes(r chi.Router, pool *pgxpool.Pool, authSvc *auth.Service, settingsSvc *settings.Service) {
+	h := &Handler{
+		defaultQueries: db.New(pool),
+		settingsSvc:    settingsSvc,
+	}
 
 	r.Route("/api/vaccinations", func(r chi.Router) {
 		r.Use(auth.Middleware(authSvc))
@@ -49,6 +56,7 @@ func RegisterRoutes(r chi.Router, pool *pgxpool.Pool, authSvc *auth.Service) {
 		r.Get("/patient/{patientId}", h.ListByPatient)
 		r.Put("/{id}", h.Update)
 		r.Delete("/{id}", h.Delete)
+		r.Post("/{id}/send-reminder", h.SendReminder)
 	})
 }
 
@@ -317,6 +325,77 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) SendReminder(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil {
+		middleware.RespondJSON(w, http.StatusBadRequest, middleware.ErrorResponse{
+			Error: "Bad Request", Message: "invalid vaccination ID",
+		})
+		return
+	}
+
+	if h.settingsSvc == nil {
+		middleware.RespondJSON(w, http.StatusBadRequest, middleware.ErrorResponse{
+			Error: "Bad Request", Message: "SMTP service is not configured",
+		})
+		return
+	}
+
+	cfg, err := h.settingsSvc.GetSMTPConfig(r.Context())
+	if err != nil {
+		middleware.RespondJSON(w, http.StatusInternalServerError, middleware.ErrorResponse{
+			Error: "Internal Server Error", Message: "failed to load SMTP settings",
+		})
+		return
+	}
+	if !cfg.Enabled {
+		middleware.RespondJSON(w, http.StatusBadRequest, middleware.ErrorResponse{
+			Error: "Bad Request", Message: "Το SMTP δεν είναι ενεργοποιημένο στις ρυθμίσεις.",
+		})
+		return
+	}
+
+	row, err := h.getQueries(r).GetVaccinationWithOwner(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			middleware.RespondJSON(w, http.StatusNotFound, middleware.ErrorResponse{
+				Error: "Not Found", Message: "vaccination not found",
+			})
+			return
+		}
+		middleware.RespondError(w, err)
+		return
+	}
+
+	if strings.TrimSpace(row.OwnerEmail) == "" {
+		middleware.RespondJSON(w, http.StatusBadRequest, middleware.ErrorResponse{
+			Error: "Bad Request", Message: "Ο ιδιοκτήτης δεν διαθέτει καταχωρημένο email.",
+		})
+		return
+	}
+
+	dueStr := helpers.DateVal(row.NextDueAt)
+	if dueStr == "" {
+		dueStr = "προσεχώς"
+	}
+	subject := fmt.Sprintf("Υπενθύμιση Εμβολιασμού (%s) — VetCloud", row.PatientName)
+	body := fmt.Sprintf(
+		"Αγαπητέ/ή %s,\n\nΣας υπενθυμίζουμε ότι για το κατοικίδιό σας (%s) εκκρεμεί η επόμενη δόση: %s (Ημ. λήξης: %s).\n\nΠαρακαλούμε επικοινωνήστε με την κλινική μας για ραντεβού.\n",
+		row.OwnerName, row.PatientName, row.ProductName, dueStr,
+	)
+
+	if err := mailer.Send(r.Context(), *cfg, row.OwnerEmail, subject, body); err != nil {
+		middleware.RespondJSON(w, http.StatusBadGateway, middleware.ErrorResponse{
+			Error: "SMTP Error", Message: err.Error(),
+		})
+		return
+	}
+
+	middleware.RespondJSON(w, http.StatusOK, map[string]string{
+		"message": "Η υπενθύμιση email στάλθηκε επιτυχώς.",
+	})
 }
 
 func resolveVetID(r *http.Request, explicit *int64) pgtype.Int8 {

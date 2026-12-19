@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTenant } from '../context/TenantContext';
 import api from '../api/client';
+import { smtpAPI } from '../api';
 import { Badge, Button, Card, Input } from '../components/ui';
 
 const AVAILABLE_MODULES = [
@@ -34,6 +35,20 @@ const TenantSettingsPage = () => {
     secretSet: false,
   });
 
+  const [smtpData, setSmtpData] = useState({
+    enabled: false,
+    host: '',
+    port: '587',
+    username: '',
+    password: '',
+    from: '',
+    encryption: 'starttls',
+    secretSet: false,
+  });
+  const [testEmail, setTestEmail] = useState('');
+  const [sendingTest, setSendingTest] = useState(false);
+  const [testMessage, setTestMessage] = useState({ type: '', text: '' });
+
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
 
@@ -45,24 +60,43 @@ const TenantSettingsPage = () => {
 
   useEffect(() => {
     let mounted = true;
-    const fetchOIDC = async () => {
+    const fetchAdminConfigs = async () => {
       try {
-        const response = await api.get('/api/settings/oidc');
+        const [oidcRes, smtpRes] = await Promise.allSettled([
+          api.get('/api/settings/oidc'),
+          smtpAPI.get(),
+        ]);
         if (!mounted) return;
-        setOidcData({
-          enabled: Boolean(response.data?.enabled),
-          issuerUrl: response.data?.issuerUrl || '',
-          clientId: response.data?.clientId || '',
-          clientSecret: '',
-          secretSet: Boolean(response.data?.secretSet),
-        });
+        if (oidcRes.status === 'fulfilled' && oidcRes.value?.data) {
+          const d = oidcRes.value.data;
+          setOidcData({
+            enabled: Boolean(d.enabled),
+            issuerUrl: d.issuerUrl || '',
+            clientId: d.clientId || '',
+            clientSecret: '',
+            secretSet: Boolean(d.secretSet),
+          });
+        }
+        if (smtpRes.status === 'fulfilled' && smtpRes.value?.data) {
+          const s = smtpRes.value.data;
+          setSmtpData({
+            enabled: Boolean(s.enabled),
+            host: s.host || '',
+            port: String(s.port || 587),
+            username: s.username || '',
+            password: '',
+            from: s.from || '',
+            encryption: s.encryption || 'starttls',
+            secretSet: Boolean(s.secretSet),
+          });
+        }
       } catch {
-        // Optional OIDC config may not be initialized
+        // Optional configs may not be initialized
       }
     };
 
     if (user && (user.role === 'ADMIN' || user.role === 'ROLE_ADMIN')) {
-      fetchOIDC();
+      fetchAdminConfigs();
     }
     return () => {
       mounted = false;
@@ -103,6 +137,22 @@ const TenantSettingsPage = () => {
         clientSecret: '',
       }));
 
+      const smtpRes = await smtpAPI.update({
+        enabled: smtpData.enabled,
+        host: smtpData.host,
+        port: Number(smtpData.port || 587),
+        username: smtpData.username,
+        password: smtpData.password,
+        from: smtpData.from,
+        encryption: smtpData.encryption,
+      });
+
+      setSmtpData((prev) => ({
+        ...prev,
+        secretSet: Boolean(smtpRes.data?.secretSet),
+        password: '',
+      }));
+
       setMessage({ type: 'success', text: 'Οι ρυθμίσεις αποθηκεύτηκαν επιτυχώς!' });
       fetchSettings();
     } catch (err) {
@@ -112,6 +162,29 @@ const TenantSettingsPage = () => {
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSendTestEmail = async () => {
+    if (!testEmail.trim()) {
+      setTestMessage({ type: 'error', text: 'Εισάγετε email παραλήπτη για δοκιμή.' });
+      return;
+    }
+    setSendingTest(true);
+    setTestMessage({ type: '', text: '' });
+    try {
+      const res = await smtpAPI.sendTest(testEmail.trim());
+      setTestMessage({
+        type: 'success',
+        text: res.data?.message || 'Το δοκιμαστικό email στάλθηκε επιτυχώς.',
+      });
+    } catch (err) {
+      setTestMessage({
+        type: 'error',
+        text: err.response?.data?.message || 'Αποτυχία αποστολής δοκιμαστικού email.',
+      });
+    } finally {
+      setSendingTest(false);
     }
   };
 
@@ -303,17 +376,130 @@ const TenantSettingsPage = () => {
         </div>
       </Card>
 
-      {/* Email / SMTP Phase B Placeholder */}
-      <Card className="border-dashed space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-            Email / SMTP Ειδοποιήσεις
-          </h2>
-          <Badge variant="neutral">Φάση B · TICKET-12</Badge>
+      {/* Email / SMTP (Optional) */}
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              Email / SMTP (Προαιρετικό)
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Προαιρετική αποστολή υπενθυμίσεων εμβολιασμών — δεν απαιτείται για τοπική λειτουργία
+            </p>
+          </div>
+          {smtpData.secretSet && (
+            <Badge variant="sage" data-testid="smtp-secret-badge">
+              Ορισμένο
+            </Badge>
+          )}
         </div>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Η ρύθμιση διακομιστή SMTP και τα δοκιμαστικά email υπενθυμίσεων θα προστεθούν στο επόμενο στάδιο (TICKET-12).
-        </p>
+
+        <label className="flex items-center justify-between min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 cursor-pointer">
+          <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+            Ενεργοποίηση αποστολής Email (SMTP)
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-checked={smtpData.enabled}
+            checked={smtpData.enabled}
+            onChange={(e) => setSmtpData((p) => ({ ...p, enabled: e.target.checked }))}
+            className="h-5 w-5 rounded accent-[#0F766E] dark:accent-[#14B8A6]"
+          />
+        </label>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            id="smtp-host"
+            label="SMTP Host"
+            placeholder="smtp.gmail.com"
+            value={smtpData.host}
+            onChange={(e) => setSmtpData((p) => ({ ...p, host: e.target.value }))}
+          />
+          <Input
+            id="smtp-port"
+            type="number"
+            label="SMTP Port"
+            value={smtpData.port}
+            onChange={(e) => setSmtpData((p) => ({ ...p, port: e.target.value }))}
+            className="font-mono tabular-nums"
+          />
+          <Input
+            id="smtp-username"
+            label="SMTP Username"
+            value={smtpData.username}
+            onChange={(e) => setSmtpData((p) => ({ ...p, username: e.target.value }))}
+          />
+          <Input
+            id="smtp-password"
+            type="password"
+            label="SMTP Password"
+            placeholder={smtpData.secretSet ? '•••••••• (Ορισμένο — αφήστε κενό για διατήρηση)' : 'Εισάγετε κωδικό SMTP'}
+            value={smtpData.password}
+            onChange={(e) => setSmtpData((p) => ({ ...p, password: e.target.value }))}
+          />
+          <Input
+            id="smtp-from"
+            type="email"
+            label="Διεύθυνση Αποστολέα (From)"
+            placeholder="clinic@vetcare.gr"
+            value={smtpData.from}
+            onChange={(e) => setSmtpData((p) => ({ ...p, from: e.target.value }))}
+          />
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="smtp-encryption" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Κρυπτογράφηση
+            </label>
+            <select
+              id="smtp-encryption"
+              value={smtpData.encryption}
+              onChange={(e) => setSmtpData((p) => ({ ...p, encryption: e.target.value }))}
+              className="w-full min-h-[48px] px-4 py-2.5 rounded-xl text-sm bg-white dark:bg-[#111827] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700"
+            >
+              <option value="starttls">STARTTLS (587)</option>
+              <option value="tls">TLS / SSL (465)</option>
+              <option value="none">Χωρίς κρυπτογράφηση (25)</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Test Email Row */}
+        <div className="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2">
+          <span className="text-sm font-semibold text-slate-700 dark:text-slate-200 block">
+            Αποστολή Δοκιμαστικού Email
+          </span>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <Input
+              aria-label="Email δοκιμής"
+              type="email"
+              placeholder="test@example.gr"
+              value={testEmail}
+              onChange={(e) => setTestEmail(e.target.value)}
+              containerClassName="flex-1"
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              loading={sendingTest}
+              onClick={handleSendTestEmail}
+              className="shrink-0"
+            >
+              Αποστολή Test
+            </Button>
+          </div>
+          {testMessage.text && (
+            <p
+              role={testMessage.type === 'error' ? 'alert' : 'status'}
+              className={`text-xs font-medium ${
+                testMessage.type === 'error'
+                  ? 'text-red-600 dark:text-red-400'
+                  : 'text-emerald-600 dark:text-emerald-400'
+              }`}
+            >
+              {testMessage.text}
+            </p>
+          )}
+        </div>
       </Card>
     </form>
   );

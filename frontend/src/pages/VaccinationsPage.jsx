@@ -49,6 +49,7 @@ const VaccinationsPage = () => {
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState('');
+  const [reminderBanner, setReminderBanner] = useState({ type: '', text: '' });
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -167,6 +168,22 @@ const VaccinationsPage = () => {
     setVaccinations((prev) => prev.filter((v) => v.id !== id));
   };
 
+  const handleSendReminder = async (id) => {
+    setReminderBanner({ type: '', text: '' });
+    try {
+      const res = await vaccinationsAPI.sendReminder(id);
+      setReminderBanner({
+        type: 'success',
+        text: res.data?.message || 'Η υπενθύμιση email στάλθηκε επιτυχώς.',
+      });
+    } catch (err) {
+      setReminderBanner({
+        type: 'error',
+        text: err.response?.data?.message || 'Αποτυχία αποστολής υπενθύμισης.',
+      });
+    }
+  };
+
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -225,6 +242,19 @@ const VaccinationsPage = () => {
         </div>
       )}
 
+      {reminderBanner.text && (
+        <div
+          role={reminderBanner.type === 'error' ? 'alert' : 'status'}
+          className={`p-4 rounded-xl border text-sm font-medium ${
+            reminderBanner.type === 'error'
+              ? 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
+              : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+          }`}
+        >
+          {reminderBanner.text}
+        </div>
+      )}
+
       {loading ? (
         <Card className="text-center py-12 text-slate-500 dark:text-slate-400">
           Φόρτωση εμβολιασμών...
@@ -274,7 +304,12 @@ const VaccinationsPage = () => {
                     </div>
                   </div>
 
-                  <div className="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                    {item.ownerEmail && (
+                      <Button size="sm" variant="primary" onClick={() => handleSendReminder(item.id)}>
+                        Υπενθύμιση Email
+                      </Button>
+                    )}
                     <Button size="sm" variant="secondary" onClick={() => openEditModal(item)}>
                       Επεξεργασία
                     </Button>
@@ -360,6 +395,11 @@ const VaccinationsPage = () => {
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap text-right">
                           <div className="inline-flex gap-2">
+                            {item.ownerEmail && (
+                              <Button size="sm" variant="primary" onClick={() => handleSendReminder(item.id)}>
+                                Υπενθύμιση Email
+                              </Button>
+                            )}
                             <Button size="sm" variant="secondary" onClick={() => openEditModal(item)}>
                               Επεξεργασία
                             </Button>

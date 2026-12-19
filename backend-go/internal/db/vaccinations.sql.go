@@ -270,3 +270,44 @@ func (q *Queries) DeleteVaccination(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, deleteVaccination, id)
 	return err
 }
+
+type GetVaccinationWithOwnerRow struct {
+	ID             int64              `json:"id"`
+	PatientID      int64              `json:"patient_id"`
+	VetID          pgtype.Int8        `json:"vet_id"`
+	ProductName    string             `json:"product_name"`
+	Category       string             `json:"category"`
+	LotNumber      pgtype.Text        `json:"lot_number"`
+	DoseRoute      pgtype.Text        `json:"dose_route"`
+	AdministeredAt pgtype.Date        `json:"administered_at"`
+	NextDueAt      pgtype.Date        `json:"next_due_at"`
+	Notes          pgtype.Text        `json:"notes"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	PatientName    string             `json:"patient_name"`
+	OwnerName      string             `json:"owner_name"`
+	OwnerEmail     string             `json:"owner_email"`
+}
+
+const getVaccinationWithOwner = `-- name: GetVaccinationWithOwner :one
+SELECT
+    v.id, v.patient_id, v.vet_id, v.product_name, v.category, v.lot_number, v.dose_route, v.administered_at, v.next_due_at, v.notes, v.created_at, v.updated_at,
+    p.name AS patient_name,
+    (c.first_name || ' ' || c.last_name)::TEXT AS owner_name,
+    c.email AS owner_email
+FROM vaccinations v
+JOIN patients p ON v.patient_id = p.id
+JOIN clients c ON p.client_id = c.id
+WHERE v.id = $1
+`
+
+func (q *Queries) GetVaccinationWithOwner(ctx context.Context, id int64) (*GetVaccinationWithOwnerRow, error) {
+	row := q.db.QueryRow(ctx, getVaccinationWithOwner, id)
+	var i GetVaccinationWithOwnerRow
+	err := row.Scan(
+		&i.ID, &i.PatientID, &i.VetID, &i.ProductName, &i.Category, &i.LotNumber, &i.DoseRoute,
+		&i.AdministeredAt, &i.NextDueAt, &i.Notes, &i.CreatedAt, &i.UpdatedAt,
+		&i.PatientName, &i.OwnerName, &i.OwnerEmail,
+	)
+	return &i, err
+}

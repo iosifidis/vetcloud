@@ -132,7 +132,7 @@ func main() {
 	user.RegisterRoutes(r, cfg, pool, authSvc)
 	search.RegisterRoutes(r, pool, authSvc)
 	resource.RegisterRoutes(r, pool, authSvc)
-	vaccination.RegisterRoutes(r, pool, authSvc)
+	vaccination.RegisterRoutes(r, pool, authSvc, settingsSvc)
 	inventory.RegisterRoutes(r, pool, authSvc)
 	billing.RegisterRoutes(r, pool, authSvc)
 

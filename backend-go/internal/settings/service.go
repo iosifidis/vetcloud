@@ -5,10 +5,12 @@ package settings
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/iosifidis/vetcloud/internal/crypto"
 	"github.com/iosifidis/vetcloud/internal/db"
+	"github.com/iosifidis/vetcloud/internal/mailer"
 )
 
 const (
@@ -22,6 +24,14 @@ const (
 	KeySecondaryColor = "secondary_color"
 	KeyLogoURL        = "logo_url"
 	KeyEnabledModules = "enabled_modules"
+
+	KeySMTPEnabled     = "smtp_enabled"
+	KeySMTPHost        = "smtp_host"
+	KeySMTPPort        = "smtp_port"
+	KeySMTPUsername    = "smtp_username"
+	KeySMTPPasswordEnc = "smtp_password_enc"
+	KeySMTPFrom        = "smtp_from"
+	KeySMTPEncryption  = "smtp_encryption"
 )
 
 // ClinicSettings holds public clinic details + theme info + OIDC enablement status.
@@ -49,6 +59,17 @@ type OIDCConfigResponse struct {
 	IssuerURL    string `json:"issuerUrl"`
 	ClientID     string `json:"clientId"`
 	SecretSet    bool   `json:"secretSet"` // true if a secret has been saved
+}
+
+// SMTPConfigResponse is the safe version returned via API (password masked).
+type SMTPConfigResponse struct {
+	Enabled    bool   `json:"enabled"`
+	Host       string `json:"host"`
+	Port       int    `json:"port"`
+	Username   string `json:"username"`
+	From       string `json:"from"`
+	Encryption string `json:"encryption"`
+	SecretSet  bool   `json:"secretSet"`
 }
 
 // Service provides access to app-level settings.
@@ -199,6 +220,102 @@ func (s *Service) SaveClinicSettings(ctx context.Context, cs *ClinicSettings) er
 	modulesStr := strings.Join(cs.EnabledModules, ",")
 	if err := s.q.UpsertSetting(ctx, db.UpsertSettingParams{Key: KeyEnabledModules, Value: modulesStr}); err != nil {
 		return fmt.Errorf("save enabled_modules: %w", err)
+	}
+
+	return nil
+}
+
+// GetSMTPConfig loads and decrypts the SMTP configuration from app_settings.
+func (s *Service) GetSMTPConfig(ctx context.Context) (*mailer.Config, error) {
+	cfg := &mailer.Config{
+		Port:       587,
+		Encryption: mailer.EncryptionStartTLS,
+	}
+
+	if enabled, err := s.q.GetSetting(ctx, KeySMTPEnabled); err == nil {
+		cfg.Enabled = enabled == "true"
+	}
+	if host, err := s.q.GetSetting(ctx, KeySMTPHost); err == nil {
+		cfg.Host = host
+	}
+	if portStr, err := s.q.GetSetting(ctx, KeySMTPPort); err == nil && portStr != "" {
+		if p, err := strconv.Atoi(portStr); err == nil && p > 0 {
+			cfg.Port = p
+		}
+	}
+	if user, err := s.q.GetSetting(ctx, KeySMTPUsername); err == nil {
+		cfg.Username = user
+	}
+	if from, err := s.q.GetSetting(ctx, KeySMTPFrom); err == nil {
+		cfg.From = from
+	}
+	if enc, err := s.q.GetSetting(ctx, KeySMTPEncryption); err == nil && enc != "" {
+		cfg.Encryption = enc
+	}
+	if pwEnc, err := s.q.GetSetting(ctx, KeySMTPPasswordEnc); err == nil && pwEnc != "" {
+		plain, err := crypto.Decrypt(s.encKey, pwEnc)
+		if err != nil {
+			return nil, fmt.Errorf("decrypt SMTP password: %w", err)
+		}
+		cfg.Password = plain
+	}
+
+	return cfg, nil
+}
+
+// GetSMTPConfigResponse returns the safe (masked) SMTP settings for API responses.
+func (s *Service) GetSMTPConfigResponse(ctx context.Context) (*SMTPConfigResponse, error) {
+	cfg, err := s.GetSMTPConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &SMTPConfigResponse{
+		Enabled:    cfg.Enabled,
+		Host:       cfg.Host,
+		Port:       cfg.Port,
+		Username:   cfg.Username,
+		From:       cfg.From,
+		Encryption: cfg.Encryption,
+		SecretSet:  cfg.Password != "",
+	}, nil
+}
+
+// SaveSMTPConfig encrypts the password (if non-empty) and persists SMTP settings.
+func (s *Service) SaveSMTPConfig(ctx context.Context, cfg *mailer.Config) error {
+	enabledStr := "false"
+	if cfg.Enabled {
+		enabledStr = "true"
+	}
+	if cfg.Port <= 0 {
+		cfg.Port = 587
+	}
+	if cfg.Encryption == "" {
+		cfg.Encryption = mailer.EncryptionStartTLS
+	}
+
+	pairs := []db.UpsertSettingParams{
+		{Key: KeySMTPEnabled, Value: enabledStr},
+		{Key: KeySMTPHost, Value: cfg.Host},
+		{Key: KeySMTPPort, Value: strconv.Itoa(cfg.Port)},
+		{Key: KeySMTPUsername, Value: cfg.Username},
+		{Key: KeySMTPFrom, Value: cfg.From},
+		{Key: KeySMTPEncryption, Value: cfg.Encryption},
+	}
+
+	for _, pair := range pairs {
+		if err := s.q.UpsertSetting(ctx, pair); err != nil {
+			return fmt.Errorf("save %s: %w", pair.Key, err)
+		}
+	}
+
+	if cfg.Password != "" {
+		enc, err := crypto.Encrypt(s.encKey, cfg.Password)
+		if err != nil {
+			return fmt.Errorf("encrypt SMTP password: %w", err)
+		}
+		if err := s.q.UpsertSetting(ctx, db.UpsertSettingParams{Key: KeySMTPPasswordEnc, Value: enc}); err != nil {
+			return fmt.Errorf("save smtp_password_enc: %w", err)
+		}
 	}
 
 	return nil

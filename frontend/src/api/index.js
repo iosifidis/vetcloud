@@ -114,6 +114,7 @@ export const vaccinationsAPI = {
   create: (data) => api.post('/api/vaccinations', data),
   update: (id, data) => api.put(`/api/vaccinations/${id}`, data),
   delete: (id) => api.delete(`/api/vaccinations/${id}`),
+  sendReminder: (id) => api.post(`/api/vaccinations/${id}/send-reminder`),
 };
 
 /**
@@ -138,4 +139,13 @@ export const billingAPI = {
   addPayment: (id, data) => api.post(`/api/invoices/${id}/payments`, data),
   cancel: (id) => api.put(`/api/invoices/${id}/cancel`),
   markMyDataReady: (id) => api.put(`/api/invoices/${id}/mydata-ready`),
+};
+
+/**
+ * SMTP Email Settings API calls (ADMIN).
+ */
+export const smtpAPI = {
+  get: () => api.get('/api/settings/smtp'),
+  update: (data) => api.put('/api/settings/smtp', data),
+  sendTest: (to) => api.post('/api/settings/smtp/test', { to }),
 };

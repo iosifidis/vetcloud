@@ -45,3 +45,14 @@ RETURNING *;
 
 -- name: DeleteVaccination :exec
 DELETE FROM vaccinations WHERE id = $1;
+
+-- name: GetVaccinationWithOwner :one
+SELECT
+    v.*,
+    p.name AS patient_name,
+    (c.first_name || ' ' || c.last_name)::TEXT AS owner_name,
+    c.email AS owner_email
+FROM vaccinations v
+JOIN patients p ON v.patient_id = p.id
+JOIN clients c ON p.client_id = c.id
+WHERE v.id = $1;
