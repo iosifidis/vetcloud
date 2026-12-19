@@ -144,3 +144,9 @@ npm test
 npm run lint
 npm run build
 ```
+
+---
+
+## Άδεια Χρήσης (License)
+
+Το VetCloud διανέμεται υπό την άδεια **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)**. Δείτε το αρχείο [LICENSE](LICENSE) για το πλήρες κείμενο της άδειας.
