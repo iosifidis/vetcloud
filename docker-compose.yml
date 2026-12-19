@@ -17,16 +17,16 @@ services:
     container_name: vetcloud-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: pims_db
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: ${POSTGRES_DB:-pims_db}
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password123}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./database/init:/docker-entrypoint-initdb.d  # optional: init scripts
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin -d pims_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-admin} -d ${POSTGRES_DB:-pims_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -44,14 +44,14 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: vetcloud_catalog
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: password123
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password123}
     ports:
       - "5433:5432"
     volumes:
       - catalog_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin -d vetcloud_catalog"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-admin} -d vetcloud_catalog"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -75,8 +75,8 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgres://admin:password123@db:5432/pims_db?sslmode=disable
-      CATALOG_DATABASE_URL: postgres://admin:password123@catalog-db:5432/vetcloud_catalog?sslmode=disable
+      DATABASE_URL: postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-password123}@db:5432/${POSTGRES_DB:-pims_db}?sslmode=disable
+      CATALOG_DATABASE_URL: postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-password123}@catalog-db:5432/vetcloud_catalog?sslmode=disable
       SERVER_PORT: "8080"
       ENVIRONMENT: development
     ports:
