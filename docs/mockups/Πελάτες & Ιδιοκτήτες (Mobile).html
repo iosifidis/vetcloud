@@ -1,0 +1,206 @@
+<!DOCTYPE html><html lang="el"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Πελάτες &amp; Ιδιοκτήτες (Mobile) — VetCare GR</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#00504A',
+        'primary-container': '#CCFBF1',
+        'on-primary-container': '#003733',
+        'secondary': '#10B981',
+        'on-secondary': '#002113',
+        'secondary-container': '#ECFDF5',
+        'on-secondary-container': '#005236',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#653E00',
+        'coral-red': '#EF4444',
+        'on-coral-red': '#181C1C',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'on-surface-variant': '#475569',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'outline': '#94A3B8',
+        'outline-variant': '#E2E8F0',
+        'dark-primary': '#14B8A6',
+        'dark-on-primary': '#042F2E',
+        'dark-primary-hover': '#2DD4BF',
+        'dark-primary-container': '#134E4A',
+        'dark-on-primary-container': '#CCFBF1',
+        'dark-secondary-container': '#064E3B',
+        'dark-on-secondary-container': '#A7F3D0',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FDE68A',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FECACA',
+        'dark-surface': '#0B1120',
+        'dark-on-surface': '#F1F5F9',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-surface-container-lowest': '#111827',
+        'dark-surface-container-low': '#1E293B',
+        'dark-surface-container': '#334155',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface dark:bg-dark-surface text-on-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-state-change">
+  <div class="min-h-[884px] flex flex-col bg-surface dark:bg-dark-surface pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-14 bg-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-outline-variant dark:border-dark-outline-variant px-gutter-lg flex items-center justify-between sticky top-0 z-30">
+      <div class="flex items-center gap-gutter-sm">
+        <button type="button" aria-label="Άνοιγμα μενού" class="w-9 h-9 rounded flex items-center justify-center text-on-surface dark:text-dark-on-surface">
+          <span class="material-symbols-outlined text-title-lg">menu</span>
+        </button>
+        <span class="font-title text-title-md text-on-surface dark:text-dark-on-surface">Πελάτες</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs">
+        <button type="button" onclick="toggleTheme()" aria-label="Εναλλαγή θέματος" class="w-9 h-9 rounded border border-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-on-surface-variant dark:text-dark-on-surface-variant">
+          <span id="theme-icon" class="material-symbols-outlined text-title-md">dark_mode</span>
+        </button>
+        <button type="button" class="px-gutter-md py-gutter-xs rounded bg-primary dark:bg-dark-primary text-on-primary dark:text-dark-on-primary font-label text-label-md">+ Νέος</button>
+      </div>
+    </header>
+
+    <main class="p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex flex-col gap-gutter-sm">
+        <input type="search" placeholder="Όνομα, Τηλέφωνο ή ΑΦΜ..." class="w-full px-gutter-md py-gutter-sm rounded border-outline-variant dark:border-dark-outline-variant bg-surface-container-lowest dark:bg-dark-surface-container-lowest font-body text-body-md text-on-surface dark:text-dark-on-surface">
+        <div class="flex items-center gap-gutter-xs">
+          <button type="button" class="px-gutter-md py-gutter-xs rounded-full bg-primary dark:bg-dark-primary text-on-primary dark:text-dark-on-primary font-label text-label-sm">Όλοι (842)</button>
+          <button type="button" class="px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest dark:bg-dark-surface-container-lowest border border-outline-variant dark:border-dark-outline-variant text-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Φροντιστές Αδέσποτων (48)</button>
+        </div>
+      </div>
+
+      <article class="bg-surface-container-lowest dark:bg-dark-surface-container-lowest border border-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between">
+          <div class="flex flex-col">
+            <span class="font-title text-title-md text-on-surface dark:text-dark-on-surface">Γιώργος Παπαδόπουλος</span>
+            <span class="font-body text-body-sm text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">694 512 8830 · ΑΦΜ 124859302</span>
+          </div>
+          <button type="button" aria-label="Επεξεργασία" class="w-8 h-8 rounded border border-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-on-surface-variant dark:text-dark-on-surface-variant"><span class="material-symbols-outlined text-title-md">edit</span></button>
+        </div>
+        <div class="flex items-center justify-between pt-gutter-xs border-t border-outline-variant dark:border-dark-outline-variant">
+          <a href="#" class="inline-flex items-center gap-gutter-xs pl-1 pr-2.5 py-0.5 rounded-full bg-surface dark:bg-dark-surface border border-outline-variant dark:border-dark-outline-variant">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDeIc-PHgdvDOdpv8kh9DdR2TTiol8tw0u08tRYeAG1_WsZq3sj_1UOwtlVk5T0A4pYOojwsmIetVuT54Ea133o5Ftp-KGDS-fo5mym8nk4hE1YJ1SFhy3kj5HuOE9Y2AQ6jGf1i-CK42EiN6bzNPpPit7k3a3uXVCxFcHmdX5TKXsmItdAngegsrQHGVYN_gw9faP8mLE5427jWNuKXaNkr_ifAADa5CyjuLj0xG_5sBAiBHq9svg" alt="Μαξ" class="w-5 h-5 rounded-full object-cover">
+            <span class="font-label text-label-sm text-on-surface dark:text-dark-on-surface">Μαξ (Σκύλος)</span>
+          </a>
+          <button type="button" class="font-label text-label-sm text-primary dark:text-dark-primary">+ Προσθήκη Ζώου</button>
+        </div>
+      </article>
+
+      <article class="bg-surface-container-lowest dark:bg-dark-surface-container-lowest border border-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-title text-title-md text-on-surface dark:text-dark-on-surface">Ελένη Κωνσταντίνου</span>
+            <span class="inline-flex items-center gap-gutter-xs self-start px-gutter-sm py-0.5 rounded-full bg-warning-container dark:bg-dark-warning-container text-on-warning-container dark:text-dark-on-warning-container font-label text-label-sm">Φροντιστής Αδέσποτων</span>
+            <span class="font-body text-body-sm text-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">697 334 1905 · ΑΦΜ 098412556</span>
+          </div>
+          <button type="button" aria-label="Επεξεργασία" class="w-8 h-8 rounded border border-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-on-surface-variant dark:text-dark-on-surface-variant"><span class="material-symbols-outlined text-title-md">edit</span></button>
+        </div>
+        <div class="flex items-center justify-between pt-gutter-xs border-t border-outline-variant dark:border-dark-outline-variant">
+          <a href="#" class="inline-flex items-center gap-gutter-xs pl-1 pr-2.5 py-0.5 rounded-full bg-surface dark:bg-dark-surface border border-outline-variant dark:border-dark-outline-variant">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDgQIn7pBT2RAcy4VjGLMWs_sdV1jxEctU5xPstWmEcrw5WHuL_iEOASNthVPSRjl6QMo23MV1lC5yMaZjx8aq_AwguqDNfGowoJ7ZRmTg7aTPoGIVS1V5ws8npHoLJaNb49c02mynKPsGxbtQfz2Ke54OTCn7IxqcVlEY_mMyMwY7JMv8g-WEsJ6GKXeirfh1Sp6GFNe53iTVnE6VL94lWgEYKI9Tr8gxLFq-GJosRnSH6Lo_L" alt="Λούνα" class="w-5 h-5 rounded-full object-cover">
+            <span class="font-label text-label-sm text-on-surface dark:text-dark-on-surface">Λούνα (Γάτα)</span>
+          </a>
+          <button type="button" class="font-label text-label-sm text-primary dark:text-dark-primary">+ Προσθήκη Ζώου</button>
+        </div>
+      </article>
+    </main>
+
+    <nav aria-label="Κάτω Μενού Πλοήγησης" class="fixed bottom-0 inset-x-0 h-16 bg-surface-container-lowest dark:bg-dark-surface-container-lowest border-t border-outline-variant dark:border-dark-outline-variant grid grid-cols-4 z-30">
+      <a href="#" class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant dark:text-dark-on-surface-variant"><span class="material-symbols-outlined text-title-lg">dashboard</span><span class="font-label text-label-sm">Αρχική</span></a>
+      <a href="#" class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant dark:text-dark-on-surface-variant"><span class="material-symbols-outlined text-title-lg">calendar_month</span><span class="font-label text-label-sm">Ημερολόγιο</span></a>
+      <a href="#" class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant dark:text-dark-on-surface-variant"><span class="material-symbols-outlined text-title-lg">clinical_notes</span><span class="font-label text-label-sm">Ασθενείς</span></a>
+      <a href="#" class="flex flex-col items-center justify-center gap-0.5 text-primary dark:text-dark-primary"><span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">group</span><span class="font-label text-label-sm">Πελάτες</span></a>
+    </nav>
+  </div>
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      html.classList.toggle('dark');
+      if (icon) icon.textContent = html.classList.contains('dark') ? 'light_mode' : 'dark_mode';
+    }
+  </script>
+
+
+</body></html>

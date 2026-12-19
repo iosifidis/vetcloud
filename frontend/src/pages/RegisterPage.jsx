@@ -1,203 +1,165 @@
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useTenant } from '../context/TenantContext';
+import { Button, Card, Input, ThemeToggle } from '../components/ui';
 
 const RegisterPage = () => {
   const navigate = useNavigate();
   const { register } = useAuth();
-  
+  const { settings } = useTenant();
+
   const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    username: "",
-    password: "",
+    firstName: '',
+    lastName: '',
+    email: '',
+    username: '',
+    password: '',
   });
-  
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
-    
+    setError('');
+    setSuccess('');
+    setSubmitting(true);
+
     try {
-      // Prepare payload matching backend DTO
-      const payload = {
+      await register({
         firstName: formData.firstName,
         lastName: formData.lastName,
         email: formData.email,
         username: formData.username,
         password: formData.password,
-        role: "VET"
-      };
-      
-      console.log("Sending registration payload:", payload);
-      await register(payload);
-      setSuccess("Registration successful! Redirecting to login...");
+      });
+      setSuccess('Η εγγραφή ολοκληρώθηκε! Μετάβαση στη σύνδεση...');
       setTimeout(() => {
-        navigate("/login");
-      }, 2000);
+        navigate('/login');
+      }, 1500);
     } catch (err) {
-      console.error("Registration error:", err);
-      console.error("Error response data:", err.response?.data);
-      setError(err.response?.data?.message || "Registration failed. Please try again.");
+      setError(err.response?.data?.message || 'Η εγγραφή απέτυχε. Παρακαλώ δοκιμάστε ξανά.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4 py-12">
-      <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
-        {/* Header */}
+    <div className="min-h-screen relative flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0B1120] px-4 py-12">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+        <ThemeToggle />
+      </div>
+
+      <Card className="w-full max-w-md p-6 sm:p-8 rounded-2xl">
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-bold text-blue-600 mb-2">PIMS</h1>
-          <p className="text-gray-600 text-sm">Create Your Account</p>
+          <h1 className="text-2xl font-bold text-[#0F766E] dark:text-[#14B8A6]">
+            {settings?.clinicName || 'VetCloud'}
+          </h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">Δημιουργία λογαριασμού</p>
         </div>
 
-        {/* Success Message */}
         {success && (
-          <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4 text-sm text-center">
+          <div
+            role="status"
+            className="mb-4 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-sm text-center font-medium"
+          >
             {success}
           </div>
         )}
 
-        {/* Error Message */}
         {error && (
-          <div className="bg-red-50 border border-red-300 text-red-700 px-4 py-3 rounded mb-4 text-sm text-center">
+          <div
+            role="alert"
+            className="mb-4 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm text-center font-medium"
+          >
             {error}
           </div>
         )}
 
-        {/* Registration Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* First Name */}
-          <div>
-            <label 
-              htmlFor="firstName" 
-              className="block text-sm font-medium text-gray-700"
-            >
-              First Name
-            </label>
-            <input
-              type="text"
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
               id="firstName"
               name="firstName"
+              label="Όνομα"
+              type="text"
               value={formData.firstName}
               onChange={handleChange}
-              className="w-full border border-gray-300 p-2 rounded mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Enter your first name"
+              placeholder="π.χ. Ελένη"
               required
             />
-          </div>
-
-          {/* Last Name */}
-          <div>
-            <label 
-              htmlFor="lastName" 
-              className="block text-sm font-medium text-gray-700"
-            >
-              Last Name
-            </label>
-            <input
-              type="text"
+            <Input
               id="lastName"
               name="lastName"
+              label="Επώνυμο"
+              type="text"
               value={formData.lastName}
               onChange={handleChange}
-              className="w-full border border-gray-300 p-2 rounded mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Enter your last name"
+              placeholder="π.χ. Παπαδοπούλου"
               required
             />
           </div>
 
-          {/* Username */}
-          <div>
-            <label 
-              htmlFor="username" 
-              className="block text-sm font-medium text-gray-700"
-            >
-              Username
-            </label>
-            <input
-              type="text"
-              id="username"
-              name="username"
-              value={formData.username}
-              onChange={handleChange}
-              className="w-full border border-gray-300 p-2 rounded mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Choose a username"
-              required
-            />
-          </div>
+          <Input
+            id="username"
+            name="username"
+            label="Όνομα χρήστη"
+            type="text"
+            value={formData.username}
+            onChange={handleChange}
+            placeholder="Επιλέξτε όνομα χρήστη"
+            required
+          />
 
-          {/* Email */}
-          <div>
-            <label 
-              htmlFor="email" 
-              className="block text-sm font-medium text-gray-700"
-            >
-              Email
-            </label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              className="w-full border border-gray-300 p-2 rounded mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="your.email@example.com"
-              required
-            />
-          </div>
+          <Input
+            id="email"
+            name="email"
+            label="Email"
+            type="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="email@clinic.gr"
+            required
+          />
 
-          {/* Password */}
-          <div>
-            <label 
-              htmlFor="password" 
-              className="block text-sm font-medium text-gray-700"
-            >
-              Password
-            </label>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              className="w-full border border-gray-300 p-2 rounded mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Create a strong password"
-              required
-            />
-          </div>
+          <Input
+            id="password"
+            name="password"
+            label="Κωδικός πρόσβασης"
+            type="password"
+            value={formData.password}
+            onChange={handleChange}
+            placeholder="Δημιουργήστε κωδικό"
+            required
+          />
 
-          {/* Register Button */}
-          <button
-            type="submit"
-            className="w-full bg-blue-600 text-white p-2 rounded mt-4 hover:bg-blue-700 font-medium transition-colors"
-          >
-            Create Account
-          </button>
+          <Button type="submit" loading={submitting} className="w-full mt-2">
+            Δημιουργία λογαριασμού
+          </Button>
         </form>
 
-        {/* Footer */}
         <div className="text-center mt-6">
-          <p className="text-sm text-gray-600">
-            Already have an account?{" "}
-            <Link to="/login" className="text-blue-600 hover:underline font-medium">
-              Login here
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Έχετε ήδη λογαριασμό;{' '}
+            <Link
+              to="/login"
+              className="text-[#0F766E] dark:text-[#14B8A6] hover:underline font-semibold"
+            >
+              Σύνδεση
             </Link>
           </p>
         </div>
-      </div>
+      </Card>
     </div>
   );
 };

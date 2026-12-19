@@ -1,131 +1,146 @@
-# MSc PIMS - Practice Information Management System
+# VetCloud (VetCare GR) — Veterinary Practice Management System
 
-This project is a full-stack web application designed for managing patient information, likely within a veterinary or medical context. It is composed of a decoupled architecture with a Spring Boot backend, a React-based frontend, and a PostgreSQL database.
+Σύγχρονο, **local-first & touch-first** σύστημα διαχείρισης κτηνιατρικής κλινικής (PIMS), σχεδιασμένο για απρόσκοπτη χρήση σε **tablet, κινητό και desktop** με πλήρες ελληνικό περιβάλλον, Light/Dark mode, και προαιρετικές δυνατότητες multi-tenancy, SSO (OIDC), SMTP email και Web Push ειδοποιήσεων.
 
-## 📂 Project Structure
-
-The codebase is organized into three main directories:
-
-*   **`backend`**: A Spring Boot application (Java 21) that serves as the REST API, handling business logic, data persistence, and security.
-*   **`frontend`**: A React application (powered by Vite) that provides the user interface.
-*   **`database`**: Contains Docker configurations to easily spin up the required PostgreSQL database.
+Για το ελληνικό εγχειρίδιο χρήσης για κτηνιάτρους και προσωπικό, δείτε το [docs/MANUAL.md](docs/MANUAL.md).
 
 ---
 
-## 🛠️ Technology Stack
+## Αρχιτεκτονική & Δομή Project
 
-### Backend
-*   **Framework**: [Spring Boot 3.4.1](https://spring.io/projects/spring-boot)
-*   **Language**: Java 21
-*   **Build Tool**: Maven (Wrapper included)
-*   **Database Interaction**: Spring Data JPA, Hibernate
-*   **Security**: Spring Security, JWT (JSON Web Tokens)
-*   **Testing**: JUnit, Mockito, Jacoco
-
-### Frontend
-*   **Framework**: [React 19](https://react.dev/)
-*   **Build Tool**: [Vite](https://vitejs.dev/)
-*   **Styling**: [Tailwind CSS](https://tailwindcss.com/)
-*   **Routing**: React Router DOM
-*   **HTTP Client**: Axios
-*   **Calendar**: FullCalendar
-*   **Date Utils**: date-fns
-
-### Database
-*   **System**: PostgreSQL 16 (running via Docker)
-
----
-
-## 🚀 Getting Started
-
-Follow these instructions to get the complete system up and running on your local machine.
-
-### Prerequisites
-Ensure you have the following installed:
-*   [Java SDK 21](https://adoptium.net/)
-*   [Node.js](https://nodejs.org/) (LTS version recommended) & npm
-*   [Docker](https://www.docker.com/) & Docker Compose
-
----
-
-### Step 1: Start the Database
-
-The project uses a containerized PostgreSQL database.
-
-1.  Navigate to the `database` directory:
-    ```bash
-    cd database
-    ```
-2.  Start the database container:
-    ```bash
-    docker-compose up -d
-    ```
-3.  Verify it's running:
-    ```bash
-    docker ps
-    ```
-    You should see a container named `pims_db` running on port `5432`.
-
-    > **Note**: The default credentials are configured in `docker-compose.yml` and `application.properties`:
-    > *   User: `admin`
-    > *   Password: `password123`
-    > *   Database: `pims_db`
-
----
-
-### Step 2: Run the Backend
-
-1.  Navigate to the `backend` directory:
-    ```bash
-    cd ../backend
-    ```
-2.  (Optional) Clean and build the project to ensure dependencies are downloaded:
-    ```bash
-    ./mvnw clean install
-    ```
-3.  Start the Spring Boot application:
-    ```bash
-    ./mvnw spring-boot:run
-    ```
-    
-    The backend server will start (by default on **http://localhost:8080**).
-    
-    > **⚠️ Important**: The current configuration uses `spring.jpa.hibernate.ddl-auto=create-drop`. This means **data is lost** every time you restart the backend application. Change this to `update` in `backend/src/main/resources/application.properties` to persist data.
-
----
-
-### Step 3: Run the Frontend
-
-1.  Open a new terminal and navigate to the `frontend` directory:
-    ```bash
-    cd frontend
-    ```
-2.  Install the JavaScript dependencies:
-    ```bash
-    npm install
-    ```
-3.  Start the development server:
-    ```bash
-    npm run dev
-    ```
-
-    The frontend will start (usually on **http://localhost:5173**). Open this URL in your browser to access the application.
-
----
-
-## 🧪 Running Tests
-
-### Backend Tests
-To run unit and integration tests for the backend:
-```bash
-cd backend
-./mvnw test
+```text
+vetcloud/
+├── backend-go/               # Go 1.25 REST API (Chi v5, pgx/v5, sqlc)
+│   ├── cmd/
+│   │   ├── server/           # Κύριο API server binary
+│   │   └── vetcloud-admin/   # CLI διαχείρισης multi-tenant βάσεων
+│   ├── db/
+│   │   ├── migrations/       # SQL migrations (000001..000009)
+│   │   └── queries/          # SQL queries για sqlc / internal/db
+│   └── internal/
+│       ├── adminexport/      # Ασφαλής JSON εξαγωγή δεδομένων (ADMIN)
+│       ├── appointment/      # Ραντεβού & ημερολόγιο
+│       ├── auth/             # JWT + SHA-256 refresh tokens + Admin bootstrap
+│       ├── billing/          # Αποδείξεις, Τιμολόγια, Πληρωμές & myDATA readiness
+│       ├── client/           # Πελάτες & Φροντιστές αδέσποτων
+│       ├── crypto/           # AES-256-GCM κρυπτογράφηση μυστικών (OIDC/SMTP)
+│       ├── dashboard/        # Στατιστικά & KPIs κλινικής
+│       ├── inventory/        # Αποθήκη, φάρμακα & κινήσεις αποθέματος
+│       ├── mailer/           # Προαιρετικός SMTP mailer (STARTTLS/TLS)
+│       ├── medicalrecord/    # Κλινικές σημειώσεις SOAP
+│       ├── notification/     # In-App ειδοποιήσεις & Web Push subscriptions
+│       ├── oidcauth/         # Προαιρετικό OIDC / Authentik SSO
+│       ├── patient/          # Ασθενείς, microchip, διαβατήριο & κρίσιμα alerts
+│       ├── resource/         # Ιατρικοί πόροι / αίθουσες
+│       ├── search/           # Καθολική αναζήτηση πελατών & ασθενών
+│       ├── settings/         # Ρυθμίσεις κλινικής, OIDC & SMTP
+│       ├── tenant/           # Προαιρετικό multi-tenancy
+│       ├── user/             # Διαχείριση χρηστών & αλλαγή κωδικού
+│       └── vaccination/      # Εμβολιασμοί, αποπαρασιτώσεις & υπενθυμίσεις
+├── frontend/                 # React 19 + Vite 7 + Tailwind CSS (VetCare GR)
+│   ├── public/               # PWA manifest.webmanifest & Service Worker (sw.js)
+│   └── src/
+│       ├── api/              # Ενιαίος Axios client & API modules
+│       ├── components/       # UI primitives (Button, Input, Badge, Card, BottomSheetModal)
+│       ├── context/          # AuthContext, TenantContext, ThemeContext
+│       └── pages/            # Όλες οι σελίδες & Vitest unit tests
+├── docs/
+│   ├── MANUAL.md             # Εγχειρίδιο χρήσης (Ελληνικά)
+│   ├── ARCHITECTURE.md       # Τεχνική αρχιτεκτονική
+│   └── screenshots/          # Φάκελος για στιγμιότυπα οθόνης του manual
+├── Caddyfile                 # Reverse proxy (Development / Local)
+├── Caddyfile.production      # Reverse proxy (Production HTTPS)
+├── docker-compose.yml        # Τοπική εκκίνηση (Single-Tenant default)
+└── docker-compose.production.yml
 ```
-Reports (e.g., Jacoco) will be generated in `backend/target/site/jacoco`.
 
-### Frontend Linting
-To run linting for the frontend:
+---
+
+## Γρήγορη Εκκίνηση με Docker Compose (Local / Single-Tenant Default)
+
+Από προεπιλογή, το VetCloud εκτελείται σε **Single-Tenant mode (`SINGLE_TENANT=true`)** για μία κλινική χωρίς εξωτερικές εξαρτήσεις.
+
+### 1. Προετοιμασία `.env`
+
+```bash
+cp .env.example .env
+```
+
+Ρυθμίστε τα βασικά μυστικά στο `.env`:
+- `JWT_SECRET`: τυχαία συμβολοσειρά τουλάχιστον 32 χαρακτήρων (`openssl rand -hex 32`)
+- `CRYPTO_KEY` (ή `ENCRYPTION_KEY`): ακριβώς 64 hex χαρακτήρες (`openssl rand -hex 32`)
+- `POSTGRES_PASSWORD`: ισχυρός κωδικός βάσης δεδομένων
+- **Πρώτος Admin (προαιρετικά, μόνο αν η βάση έχει 0 χρήστες):**
+  ```env
+  INITIAL_ADMIN_USERNAME=admin
+  INITIAL_ADMIN_EMAIL=admin@clinic.gr
+  INITIAL_ADMIN_PASSWORD=change-this-strong-password
+  ```
+
+### 2. Εκκίνηση υπηρεσιών
+
+```bash
+docker compose up -d --build
+```
+
+Η εφαρμογή γίνεται διαθέσιμη μέσω Caddy στο `http://localhost` (ή απευθείας το frontend dev server στο `http://localhost:5173` και το Go API στο `http://localhost:8080`).
+
+---
+
+## Προαιρετικές Ρυθμίσεις (Multi-Tenancy, OIDC, SMTP, Web Push)
+
+Όλες οι παρακάτω λειτουργίες είναι **αυστηρά προαιρετικές** — η κλινική λειτουργεί κανονικά τοπικά και χωρίς αυτές:
+
+- **Multi-Tenancy (`SINGLE_TENANT=false`)**: Απαιτείται `CATALOG_DATABASE_URL` και `SUPER_ADMIN_KEY`. Χρησιμοποιήστε το `backend-go/cmd/vetcloud-admin` για αρχικοποίηση νέων tenant βάσεων.
+- **OIDC / Authentik SSO**: Ενεργοποιείται δυναμικά από το UI (**Ρυθμίσεις Ιατρείου → OIDC / Authentik SSO**) ή με `OIDC_REDIRECT_URL`. Τα client secrets αποθηκεύονται κρυπτογραφημένα με AES-256-GCM (`CRYPTO_KEY`).
+- **SMTP Email Υπενθυμίσεις**: Ρυθμίζεται από το UI (**Ρυθμίσεις Ιατρείου → Email / SMTP**) με υποστήριξη `STARTTLS (587)`, `TLS (465)` ή `none (25)` και κουμπί δοκιμαστικής αποστολής. Ο κωδικός SMTP κρυπτογραφείται με AES-256-GCM και δεν επιστρέφεται ποτέ στα GET responses.
+- **Web Push & PWA**: Περιλαμβάνει `frontend/public/manifest.webmanifest` και `frontend/public/sw.js`. Οι χρήστες μπορούν να ενεργοποιήσουν ειδοποιήσεις από το **Προφίλ Ιατρού**.
+
+---
+
+## Ασφαλή Αντίγραφα Ασφαλείας (Backup & Restore)
+
+### 1. Πλήρες Backup & Restore Βάσης Δεδομένων (CLI)
+
+Δεν υπάρχει web endpoint μεταφόρτωσης SQL για λόγους ασφαλείας. Για πλήρες backup/restore της PostgreSQL 16 χρησιμοποιήστε τα επίσημα εργαλεία `pg_dump` και `pg_restore`:
+
+```bash
+# Backup (custom format, συμπιεσμένο)
+docker compose exec -T db pg_dump -U admin -d pims_db -Fc > vetcloud-backup-$(date +%F).dump
+
+# Restore σε νέα/καθαρή βάση
+cat vetcloud-backup-2026-12-19.dump | docker compose exec -T db pg_restore -U admin -d pims_db --clean --if-exists
+```
+
+### 2. Ασφαλής Εξαγωγή Δεδομένων JSON από το UI (Admin)
+
+Οι διαχειριστές (`ADMIN`) μπορούν να κατεβάσουν ένα καθαρό JSON αντίγραφο κλινικών δεδομένων από **Ρυθμίσεις Ιατρείου → Αντίγραφα Ασφαλείας (Backup) → Εξαγωγή Δεδομένων (JSON Backup)** (endpoint `GET /api/admin/export`). Η εξαγωγή περιλαμβάνει πελάτες, ασθενείς, ραντεβού, ιατρικό ιστορικό, alerts, εμβολιασμούς, αποθήκη και παραστατικά — **χωρίς** `password_hash`, `refresh_tokens` ή κρυπτογραφημένα SMTP/OIDC secrets.
+
+---
+
+## Monitoring & Healthchecks
+
+- `GET /api/health` — Liveness probe (επιστρέφει `200 OK` με JSON status).
+- `GET /api/ready` — Readiness probe (ελέγχει συνδεσιμότητα με τη βάση δεδομένων PostgreSQL).
+
+Κατάλληλα για ενσωμάτωση με Uptime Kuma, Docker healthchecks, ή Kubernetes probes.
+
+---
+
+## Τοπική Ανάπτυξη & Έλεγχοι (Tests)
+
+### Backend (Go 1.25)
+```bash
+cd backend-go
+go vet ./...
+go test -v ./...
+```
+
+### Frontend (React 19 + Vitest)
 ```bash
 cd frontend
+npm install
+npm test
 npm run lint
+npm run build
 ```

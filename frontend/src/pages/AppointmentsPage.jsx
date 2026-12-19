@@ -1,1589 +1,691 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import api from '../context/axiosConfig';
-import { useAuth } from '../context/AuthContext';
+import { clientsAPI, patientsAPI, usersAPI } from '../api';
+import { useAppointments } from '../hooks';
+import ClientSearchDropdown from '../components/appointments/ClientSearchDropdown';
+import { Badge, BottomSheetModal, Button, Card, Input } from '../components/ui';
 
-const API_BASE_URL = 'http://localhost:8080/api';
-
-const APPOINTMENT_TYPES = [
-    { value: 'EXAM', label: 'Exam', color: '#3b82f6' },
-    { value: 'SURGERY', label: 'Surgery', color: '#ef4444' },
-    { value: 'VACCINATION', label: 'Vaccination', color: '#e11d48' },
-    { value: 'GROOMING', label: 'Grooming', color: '#f97316' },
-    { value: 'CHECKUP', label: 'Check-up', color: '#a855f7' },
-    { value: 'EMERGENCY', label: 'Emergency', color: '#dc2626' },
-];
-
-const APPOINTMENT_STATUSES = [
-    { value: 'SCHEDULED', label: 'Scheduled', buttonClass: 'bg-blue-600 hover:bg-blue-700' },
-    { value: 'CONFIRMED', label: 'Confirmed', buttonClass: 'bg-indigo-600 hover:bg-indigo-700' },
-    { value: 'IN_PROGRESS', label: 'In Progress', buttonClass: 'bg-orange-600 hover:bg-orange-700' },
-    { value: 'COMPLETED', label: 'Completed', buttonClass: 'bg-green-600 hover:bg-green-700' },
-    { value: 'CANCELLED', label: 'Cancelled', buttonClass: 'bg-red-600 hover:bg-red-700' },
-    { value: 'NO_SHOW', label: 'No Show', buttonClass: 'bg-gray-600 hover:bg-gray-700' },
-];
-
-// Helper to preserve local time in ISO string (YYYY-MM-DDTHH:mm:ss)
-const toLocalISOString = (date) => {
-    if (!date) return null;
-    const offset = date.getTimezoneOffset() * 60000;
-    return new Date(date.getTime() - offset).toISOString().slice(0, 19);
+const TYPE_META = {
+  EXAM: { label: 'Εξέταση', variant: 'primary', color: '#0F766E' },
+  VACCINATION: { label: 'Εμβολιασμός', variant: 'sage', color: '#10B981' },
+  SURGERY: { label: 'Χειρουργείο', variant: 'coral', color: '#EF4444' },
+  GROOMING: { label: 'Καλλωπισμός', variant: 'amber', color: '#F59E0B' },
+  CHECKUP: { label: 'Έλεγχος', variant: 'neutral', color: '#64748B' },
+  EMERGENCY: { label: 'Επείγον', variant: 'coral', color: '#DC2626' },
 };
 
-// ============================================
-// SEARCHABLE CLIENT DROPDOWN COMPONENT
-// ============================================
-const ClientSearchDropdown = ({ clients, selectedClient, onSelect, disabled }) => {
-    const [searchTerm, setSearchTerm] = useState('');
-    const [isOpen, setIsOpen] = useState(false);
-    const [filteredClients, setFilteredClients] = useState([]);
-    const dropdownRef = useRef(null);
-    const inputRef = useRef(null);
-
-    useEffect(() => {
-        if (!searchTerm.trim()) {
-            setFilteredClients(clients.slice(0, 10));
-            return;
-        }
-        const searchLower = searchTerm.toLowerCase();
-        const filtered = clients.filter(client => {
-            const firstName = (client.firstName || '').toLowerCase();
-            const lastName = (client.lastName || '').toLowerCase();
-            const fullName = `${firstName} ${lastName}`;
-            const phone = client.phoneNumber || client.phone || '';
-            return (
-                firstName.includes(searchLower) ||
-                lastName.includes(searchLower) ||
-                fullName.includes(searchLower) ||
-                phone.includes(searchTerm)
-            );
-        });
-        setFilteredClients(filtered.slice(0, 10));
-    }, [searchTerm, clients]);
-
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-                setIsOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
-    const handleSelect = (client) => {
-        onSelect(client);
-        setSearchTerm('');
-        setIsOpen(false);
-    };
-
-    const handleClear = () => {
-        onSelect(null);
-        setSearchTerm('');
-        inputRef.current?.focus();
-    };
-
-    const getClientDisplayName = (client) => {
-        if (!client) return '';
-        const phone = client.phoneNumber || client.phone || '';
-        return `${client.firstName} ${client.lastName}${phone ? ` (${phone})` : ''}`;
-    };
-
-    if (disabled && selectedClient) {
-        return (
-            <div className="w-full border border-gray-300 rounded-md px-4 py-2 bg-gray-100 text-gray-600 cursor-not-allowed">
-                {getClientDisplayName(selectedClient)}
-            </div>
-        );
-    }
-
-    return (
-        <div className="relative" ref={dropdownRef}>
-            {selectedClient ? (
-                <div className="flex items-center justify-between w-full border border-gray-300 rounded-md px-4 py-2 bg-blue-50">
-                    <span className="text-blue-700 font-medium">
-                        {getClientDisplayName(selectedClient)}
-                    </span>
-                    {!disabled && (
-                        <button
-                            type="button"
-                            onClick={handleClear}
-                            className="text-gray-400 hover:text-gray-600 ml-2"
-                        >
-                            ✕
-                        </button>
-                    )}
-                </div>
-            ) : (
-                <>
-                    <div className="relative">
-                        <input
-                            ref={inputRef}
-                            type="text"
-                            value={searchTerm}
-                            onChange={(e) => {
-                                setSearchTerm(e.target.value);
-                                setIsOpen(true);
-                            }}
-                            onFocus={() => setIsOpen(true)}
-                            placeholder="Search Client by Name or Phone..."
-                            disabled={disabled}
-                            className="w-full border border-gray-300 rounded-md px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                        />
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                        </div>
-                    </div>
-                    {isOpen && filteredClients.length > 0 && (
-                        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                            {filteredClients.map((client) => (
-                                <div
-                                    key={client.id}
-                                    onClick={() => handleSelect(client)}
-                                    className="px-4 py-3 hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-b-0"
-                                >
-                                    <div className="font-medium text-gray-900">
-                                        {client.firstName} {client.lastName}
-                                    </div>
-                                    <div className="text-sm text-gray-500">
-                                        📞 {client.phoneNumber || client.phone || 'No phone'}
-                                        {client.email && ` • ${client.email}`}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                    {isOpen && searchTerm && filteredClients.length === 0 && (
-                        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg p-4 text-center text-gray-500">
-                            No clients found matching "{searchTerm}"
-                        </div>
-                    )}
-                </>
-            )}
-        </div>
-    );
+const STATUS_META = {
+  SCHEDULED: { label: 'Προγραμματισμένο', variant: 'primary' },
+  CONFIRMED: { label: 'Επιβεβαιωμένο', variant: 'primary' },
+  CHECKED_IN: { label: 'Άφιξη', variant: 'amber' },
+  IN_PROGRESS: { label: 'Σε εξέλιξη', variant: 'amber' },
+  COMPLETED: { label: 'Ολοκληρώθηκε', variant: 'sage' },
+  CANCELLED: { label: 'Ακυρώθηκε', variant: 'coral' },
+  NO_SHOW: { label: 'Απουσία', variant: 'neutral' },
 };
 
-// ============================================
-// STATUS BUTTON COMPONENT (Clickable Action Button)
-// ============================================
-const StatusButton = ({ status, onClick }) => {
-    const config = APPOINTMENT_STATUSES.find(s => s.value === status) || {
-        label: status,
-        buttonClass: 'bg-blue-600 hover:bg-blue-700'
-    };
-    return (
-        <button
-            className={`px-3 py-1 rounded-full text-xs font-bold text-white uppercase tracking-wider ${config.buttonClass}`}
-            onClick={onClick}
-            type="button"
-        >
-            {config.label}
-        </button>
-    );
+const GREEK_WEEKDAYS_SHORT = ['Κυ', 'Δε', 'Τρ', 'Τε', 'Πε', 'Πα', 'Σα'];
+
+const toDateKey = (date) => {
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 };
 
-// ============================================
-// PATIENT HISTORY MODAL COMPONENT
-// ============================================
-const PatientHistoryModal = ({ patient, onClose, onViewRecord, onEditRecord, token }) => {
-    const [records, setRecords] = useState([]);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        if (patient?.id) {
-            api.get(`${API_BASE_URL}/medical-records/patient/${patient.id}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            })
-                .then(res => setRecords(res.data))
-                .catch(err => console.error("Error fetching history:", err))
-                .finally(() => setLoading(false));
-        }
-    }, [patient, token]);
-
-    const formatDate = (dateString) => {
-        if (!dateString) return 'N/A';
-        return new Date(dateString).toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-        });
-    };
-
-    return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col p-8">
-                <div className="px-8 py-5 border-b border-gray-200 flex justify-between items-center bg-gray-50 mb-6 -mx-8 -mt-8 rounded-t-lg">
-                    <h2 className="text-2xl font-bold text-gray-900">
-                        Medical History - {patient?.name || 'Unknown Pet'} {patient?.ownerName ? `(${patient.ownerName})` : ''}
-                    </h2>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-2xl font-bold">×</button>
-                </div>
-
-                <div className="py-6 overflow-y-auto flex-1">
-                    {loading ? (
-                        <div className="text-center text-gray-500">Loading history...</div>
-                    ) : records.length === 0 ? (
-                        <div className="text-center text-gray-400">No medical records found for this patient.</div>
-                    ) : (
-                        <table className="w-full text-left border-collapse">
-                            <thead>
-                                <tr className="bg-gray-50 border-b border-gray-200">
-                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase">Date</th>
-                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase">Type</th>
-                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase">Diagnosis</th>
-                                    <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100">
-                                {records.map(record => (
-                                    <tr key={record.id} className="hover:bg-gray-50">
-                                        <td className="px-4 py-3 text-sm text-gray-900">
-                                            {formatDate(record.visitDate || record.createdAt)}
-                                        </td>
-                                        <td className="px-4 py-3 text-sm text-gray-900">
-                                            {record.appointment?.type || record.appointmentType || 'Visit'}
-                                        </td>
-                                        <td className="px-4 py-3 text-sm text-gray-600 truncate max-w-xs">
-                                            {record.diagnosis || 'No diagnosis'}
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                            <div className="flex justify-end gap-2">
-                                                <button
-                                                    onClick={() => onViewRecord(record)}
-                                                    className="text-blue-600 hover:text-blue-800 p-1"
-                                                    title="View Details"
-                                                >
-                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                                    </svg>
-                                                </button>
-                                                <button
-                                                    onClick={() => onEditRecord(record)}
-                                                    className="text-green-600 hover:text-green-800 p-1"
-                                                    title="Edit Record"
-                                                >
-                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                                    </svg>
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    )}
-                </div>
-
-                <div className="flex justify-end mt-8 pt-6 border-t border-gray-100">
-                    <button
-                        onClick={onClose}
-                        className="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-md font-bold transition-colors"
-                    >
-                        Back to Appointment
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
+const toDateTimeLocal = (date) => {
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-// ============================================
-// EXAMINATION MODAL COMPONENT
-// ============================================
-const ExaminationModal = ({ appointment, initialData, readOnly, isEditingHistory, onClose, onComplete }) => {
-    const [examData, setExamData] = useState({
-        weight: '',
-        temperature: '',
-        symptoms: '',
-        diagnosis: '',
-        treatment: ''
-    });
-
-    useEffect(() => {
-        if (initialData) {
-            setExamData({
-                weight: initialData.weight || '',
-                temperature: initialData.temperature || '',
-                symptoms: initialData.symptoms || '',
-                diagnosis: initialData.diagnosis || '',
-                treatment: initialData.treatment || ''
-            });
-        }
-    }, [initialData]);
-
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setExamData(prev => ({ ...prev, [name]: value }));
-    };
-
-    const props = appointment?.extendedProps || appointment || {};
-
-    return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col p-8">
-                <div className="px-8 py-5 border-b border-gray-200 flex justify-between items-center bg-gray-50 mb-6 -mx-8 -mt-8 rounded-t-lg">
-                    <h2 className="text-2xl font-bold text-gray-900">
-                        {isEditingHistory ? 'Edit Medical Record' : `Medical Exam for ${props.patient?.name || 'Unknown Pet'}`}
-                    </h2>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-2xl font-bold">×</button>
-                </div>
-
-                <div className="py-6 overflow-y-auto flex-1 space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Weight (kg)</label>
-                            <input
-                                type="number"
-                                name="weight"
-                                value={examData.weight}
-                                onChange={handleChange}
-                                disabled={readOnly}
-                                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                                step="0.1"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Temperature (°C)</label>
-                            <input
-                                type="number"
-                                name="temperature"
-                                value={examData.temperature}
-                                onChange={handleChange}
-                                disabled={readOnly}
-                                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                                step="0.1"
-                            />
-                        </div>
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Symptoms (Subjective)</label>
-                        <textarea
-                            name="symptoms"
-                            value={examData.symptoms}
-                            onChange={handleChange}
-                            disabled={readOnly}
-                            rows="3"
-                            className="w-full border border-gray-300 rounded-md px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Diagnosis (Assessment)</label>
-                        <textarea
-                            name="diagnosis"
-                            value={examData.diagnosis}
-                            onChange={handleChange}
-                            disabled={readOnly}
-                            rows="3"
-                            className="w-full border border-gray-300 rounded-md px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Treatment (Plan)</label>
-                        <textarea
-                            name="treatment"
-                            value={examData.treatment}
-                            onChange={handleChange}
-                            disabled={readOnly}
-                            rows="3"
-                            className="w-full border border-gray-300 rounded-md px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                        />
-                    </div>
-                </div>
-
-                <div className="flex justify-end gap-3 mt-8 pt-6 border-t border-gray-100">
-                    {readOnly ? (
-                        <button
-                            onClick={onClose}
-                            className="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-md font-bold transition-colors"
-                        >
-                            Close
-                        </button>
-                    ) : (
-                        <>
-                            <button
-                                onClick={onClose}
-                                className="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-md font-bold transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={() => onComplete(examData)}
-                                className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-md font-bold transition-colors"
-                            >
-                                {isEditingHistory ? 'Update Record' : 'Complete Examination'}
-                            </button>
-                        </>
-                    )}
-                </div>
-            </div>
-        </div>
-    );
+const formatTime = (iso) => {
+  if (!iso) return '--:--';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '--:--';
+  return d.toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hour12: false });
 };
 
-// ============================================
-// MAIN COMPONENT: AppointmentsPage
-// ============================================
+const getWeekDays = (anchorDate) => {
+  const d = new Date(anchorDate);
+  const day = d.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const monday = new Date(d);
+  monday.setDate(d.getDate() + diffToMonday);
+  monday.setHours(0, 0, 0, 0);
+
+  return Array.from({ length: 7 }, (_, i) => {
+    const item = new Date(monday);
+    item.setDate(monday.getDate() + i);
+    return item;
+  });
+};
+
+const EMPTY_FORM = {
+  clientId: '',
+  patientId: '',
+  vetId: '',
+  startTime: '',
+  endTime: '',
+  type: 'EXAM',
+  status: 'SCHEDULED',
+  reason: '',
+  notes: '',
+};
+
 const AppointmentsPage = () => {
-    const { user, token } = useAuth();
+  const calendarRef = useRef(null);
+  const {
+    appointments,
+    loading,
+    error,
+    createAppointment,
+    updateAppointment,
+    deleteAppointment,
+  } = useAppointments();
 
-    // Data State
-    const [events, setEvents] = useState([]);
-    const [clients, setClients] = useState([]);
-    const [patients, setPatients] = useState([]);
-    const [vets, setVets] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [patientsLoading, setPatientsLoading] = useState(false);
+  const [clients, setClients] = useState([]);
+  const [vets, setVets] = useState([]);
+  const [clientPatients, setClientPatients] = useState([]);
 
-    // Search State
-    const [searchTerm, setSearchTerm] = useState('');
-    const [searchResults, setSearchResults] = useState([]);
-    const [isSearching, setIsSearching] = useState(false);
-    const [showSearchResults, setShowSearchResults] = useState(false);
+  // Mobile/Tablet 7-day strip state
+  const [weekAnchor, setWeekAnchor] = useState(() => new Date());
+  const [selectedDateKey, setSelectedDateKey] = useState(() => toDateKey(new Date()));
 
-    // Instant Search Logic
-    useEffect(() => {
-        if (searchTerm.trim().length > 0) {
-            const term = searchTerm.toLowerCase();
-            const results = events.filter(event => {
-                const props = event.extendedProps || {};
-                const clientName = `${props.client?.firstName || ''} ${props.client?.lastName || ''}`.toLowerCase();
-                const patientName = (props.patient?.name || '').toLowerCase();
-                const phone = (props.client?.phone || props.client?.phoneNumber || '').toLowerCase();
-                return clientName.includes(term) || patientName.includes(term) || phone.includes(term);
-            }).map(event => ({
-                id: event.id,
-                startTime: event.start,
-                endTime: event.end,
-                client: event.extendedProps.client,
-                patient: event.extendedProps.patient,
-                vet: event.extendedProps.vet,
-                type: event.extendedProps.type,
-                status: event.extendedProps.status,
-                notes: event.extendedProps.notes
-            }));
-            setSearchResults(results);
-            setShowSearchResults(true);
-        } else {
-            setShowSearchResults(false);
-            setSearchResults([]);
-        }
-    }, [searchTerm, events]);
+  // Desktop FullCalendar view state
+  const [calendarView, setCalendarView] = useState('timeGridWeek');
 
-    // Modal State
-    const [showModal, setShowModal] = useState(false);
-    const [isEditMode, setIsEditMode] = useState(false);
-    const [selectedAppointment, setSelectedAppointment] = useState(null);
-    const [selectedClient, setSelectedClient] = useState(null);
-    const [selectedSlot, setSelectedSlot] = useState({ start: null, end: null });
+  // Create / Edit modal state
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingAppt, setEditingAppt] = useState(null);
+  const [selectedClient, setSelectedClient] = useState(null);
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+  const [modalError, setModalError] = useState('');
 
-    // Exam Modal State
-    const [showExamModal, setShowExamModal] = useState(false);
-    const [examAppointment, setExamAppointment] = useState(null);
-    const [examInitialData, setExamInitialData] = useState(null);
-    const [isExamReadOnly, setIsExamReadOnly] = useState(false);
+  // Quick status change modal
+  const [statusTarget, setStatusTarget] = useState(null);
 
-    // History Modal State
-    const [showHistoryModal, setShowHistoryModal] = useState(false);
-    const [historyPatient, setHistoryPatient] = useState(null);
-    const [isEditingHistory, setIsEditingHistory] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([clientsAPI.list(), usersAPI.listVets()])
+      .then(([clientsRes, vetsRes]) => {
+        if (!mounted) return;
+        setClients(Array.isArray(clientsRes.data) ? clientsRes.data : []);
+        setVets(Array.isArray(vetsRes.data) ? vetsRes.data : []);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
-    // Form Fields
-    const [formData, setFormData] = useState({
-        clientId: '',
-        clientName: '',
-        patientId: '',
-        vetId: '',
-        type: 'EXAM',
-        status: 'SCHEDULED',
-        notes: '',
-        startTime: '',
-        endTime: ''
+  const loadPatientsForClient = useCallback(async (clientId) => {
+    if (!clientId) {
+      setClientPatients([]);
+      return;
+    }
+    try {
+      const res = await patientsAPI.listByOwner(clientId);
+      setClientPatients(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      setClientPatients([]);
+    }
+  }, []);
+
+  const weekDays = useMemo(() => getWeekDays(weekAnchor), [weekAnchor]);
+
+  const appointmentsByDay = useMemo(() => {
+    const map = {};
+    appointments.forEach((appt) => {
+      const key = toDateKey(appt.startTime);
+      if (!key) return;
+      if (!map[key]) map[key] = [];
+      map[key].push(appt);
     });
+    Object.values(map).forEach((list) =>
+      list.sort((a, b) => new Date(a.startTime) - new Date(b.startTime))
+    );
+    return map;
+  }, [appointments]);
 
-    // Expired Logic: End time is in the past AND status is SCHEDULED
-    const isExpired = formData.status === 'SCHEDULED' && formData.endTime && new Date(formData.endTime) < new Date();
+  const selectedDayAppointments = useMemo(
+    () => appointmentsByDay[selectedDateKey] || [],
+    [appointmentsByDay, selectedDateKey]
+  );
 
-    // Check if appointment is completed (locked/read-only)
-    const isLocked = formData.status === 'COMPLETED' || isExpired;
-
-    // ============================================
-    // DATA FETCHING
-    // ============================================
-    const fetchAppointments = useCallback(async () => {
-        try {
-            const config = { headers: { Authorization: `Bearer ${token}` } };
-            const response = await api.get(`${API_BASE_URL}/appointments`, config);
-            const formattedEvents = response.data.map(appt => {
-                const typeConfig = APPOINTMENT_TYPES.find(t => t.value === appt.type) || APPOINTMENT_TYPES[0];
-
-                // Determine color based on status first, then type
-                let backgroundColor = typeConfig.color;
-                let borderColor = typeConfig.color;
-
-                const start = new Date(appt.startTime);
-                const end = appt.endTime ? new Date(appt.endTime) : new Date(start.getTime() + 30 * 60000);
-                const isExpired = end < new Date() && appt.status === 'SCHEDULED';
-
-                if (appt.status === 'COMPLETED') {
-                    backgroundColor = '#16a34a'; // Green
-                    borderColor = '#16a34a';
-                } else if (isExpired) {
-                    backgroundColor = '#6b7280'; // Gray
-                    borderColor = '#6b7280';
-                }
-
-                return {
-                    id: appt.id,
-                    title: `${appt.client?.firstName || ''} ${appt.client?.lastName || ''} - ${appt.patient?.name || ''} (Vet: ${appt.vet?.firstName || appt.vet?.username || '?'})${isExpired ? ' (No Show)' : ''}`,
-                    start: toLocalISOString(start),
-                    end: toLocalISOString(end),
-                    allDay: false,
-                    backgroundColor: backgroundColor,
-                    borderColor: borderColor,
-                    extendedProps: {
-                        client: appt.client,
-                        patient: appt.patient,
-                        vet: appt.vet,
-                        type: appt.type,
-                        status: appt.status,
-                        notes: appt.notes,
-                        reason: appt.reason
-                    }
-                };
-            });
-            setEvents(formattedEvents);
-        } catch (error) {
-            setEvents([]);
-        } finally {
-            setLoading(false);
-        }
-    }, [token]);
-
-    const fetchClients = useCallback(async () => {
-        try {
-            const config = { headers: { Authorization: `Bearer ${token}` } };
-            const response = await api.get(`${API_BASE_URL}/clients`, config);
-            setClients(response.data);
-        } catch (error) {
-            setClients([]);
-        }
-    }, [token]);
-
-    const fetchVets = useCallback(async () => {
-        try {
-            const config = { headers: { Authorization: `Bearer ${token}` } };
-            const response = await api.get(`${API_BASE_URL}/users/vets`, config);
-            setVets(response.data);
-        } catch (error) {
-            setVets([]);
-        }
-    }, [token]);
-
-    useEffect(() => {
-        if (token) {
-            fetchAppointments();
-            fetchClients();
-            fetchVets();
-        }
-    }, [token, fetchAppointments, fetchClients, fetchVets]);
-
-    // ============================================
-    // EFFECTS: DATA SYNC & PARSING
-    // ============================================
-
-    // FIX: Explicit fetchPatientsForClient function
-    const fetchPatientsForClient = useCallback(async (clientId) => {
-        if (!clientId) {
-            setPatients([]);
-            return;
-        }
-        setPatientsLoading(true);
-        try {
-            // FIX: Use the correct endpoint matching ClientsPage
-            const response = await api.get(`${API_BASE_URL}/patients/owner/${clientId}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setPatients(response.data);
-            console.log("Fetched pets:", response.data);
-        } catch (err) {
-            console.error("Error fetching patients:", err);
-            setPatients([]);
-        } finally {
-            setPatientsLoading(false);
-        }
-    }, [token]);
-
-    // Safe Data Parsing for Modal (Robust Logic)
-    useEffect(() => {
-        if (showModal && selectedAppointment) {
-            const initialData = selectedAppointment;
-            // Check if it's a FullCalendar event (has .extendedProps) or a plain object
-            const props = initialData.extendedProps || initialData;
-
-            // Safe extraction of start/end times
-            let startTime = '';
-            let endTime = '';
-
-            if (initialData.start) {
-                // FullCalendar Event Object (has Date objects)
-                startTime = toLocalISOString(initialData.start);
-                endTime = initialData.end ? toLocalISOString(initialData.end) : '';
-            } else {
-                // Search Result (has ISO strings) or other object
-                if (initialData.startTime) {
-                    const s = new Date(initialData.startTime);
-                    startTime = toLocalISOString(s);
-                }
-                if (initialData.endTime) {
-                    const e = new Date(initialData.endTime);
-                    endTime = toLocalISOString(e);
-                }
-            }
-
-            setFormData({
-                clientId: props.client?.id || '',
-                clientName: props.client ? `${props.client.firstName} ${props.client.lastName}` : '',
-                patientId: props.patient?.id || '',
-                vetId: props.vet?.id || '',
-                type: props.type || 'EXAM',
-                status: props.status || 'SCHEDULED',
-                notes: props.notes || '',
-                startTime: startTime,
-                endTime: endTime
-            });
-
-            const client = props.client || null;
-            setSelectedClient(client);
-
-            // Trigger fetch immediately
-            if (client?.id) {
-                fetchPatientsForClient(client.id);
-            } else {
-                setPatients([]);
-            }
-        }
-    }, [selectedAppointment, showModal, fetchPatientsForClient]);
-
-    const handleClientSelect = (client) => {
-        setSelectedClient(client);
-
-        if (client) {
-            setFormData(prev => ({
-                ...prev,
-                clientId: client.id,
-                clientName: `${client.firstName} ${client.lastName} (${client.phoneNumber || ''})`,
-                patientId: ''
-            }));
-            fetchPatientsForClient(client.id);
-        } else {
-            setFormData(prev => ({ ...prev, clientId: '', clientName: '', patientId: '' }));
-            setPatients([]);
-        }
-    };
-
-    // ============================================
-    // CALENDAR EVENT HANDLERS
-    // ============================================
-    const handleDateSelect = (selectInfo) => {
-        setShowModal(true);
-        setIsEditMode(false);
-        setSelectedAppointment(null);
-        setSelectedSlot({ start: selectInfo.start, end: selectInfo.end });
-        setFormData({
-            clientId: '',
-            clientName: '',
-            patientId: '',
-            vetId: '',
-            type: 'EXAM',
-            status: 'SCHEDULED',
-            notes: '',
-            startTime: toLocalISOString(selectInfo.start).slice(0, 16),
-            endTime: toLocalISOString(selectInfo.end).slice(0, 16)
-        });
-        setSelectedClient(null);
-        setPatients([]);
-    };
-
-    const handleEventClick = (clickInfo) => {
-        console.log("Event clicked:", clickInfo.event);
-        setShowModal(true);
-        setIsEditMode(true);
-        setSelectedAppointment(clickInfo.event);
-        setSelectedSlot({ start: clickInfo.event.start, end: clickInfo.event.end });
-    };
-
-    const handleNewAppointment = () => {
-        const now = new Date();
-        const startStr = toLocalISOString(now);
-        const endStr = toLocalISOString(new Date(now.getTime() + 30 * 60000));
-
-        setShowModal(true);
-        setIsEditMode(false);
-        setSelectedAppointment(null);
-        setSelectedSlot({ start: now, end: new Date(now.getTime() + 30 * 60000) });
-        setFormData({
-            clientId: '',
-            clientName: '',
-            patientId: '',
-            vetId: '',
-            type: 'EXAM',
-            status: 'SCHEDULED',
-            notes: '',
-            startTime: startStr,
-            endTime: endStr
-        });
-        setSelectedClient(null);
-        setPatients([]);
-    };
-
-    // Helper to format payload for generic update endpoint
-    // Converts nested objects (client, patient, vet) back to flat IDs
-    const formatPayload = (data, overrides = {}) => {
-        const props = data.extendedProps || data;
-
-        // Extract IDs
-        const clientId = props.client?.id || props.clientId;
-        const patientId = props.patient?.id || props.patientId;
-        const vetId = props.vet?.id || props.vetId;
-
-        // Extract and format dates
-        let start = overrides.startTime || data.start || data.startTime;
-        let end = overrides.endTime || data.end || data.endTime;
-
-        const startTime = start instanceof Date ? toLocalISOString(start) : start;
-        const endTime = end instanceof Date ? toLocalISOString(end) : end;
-
-        // Remove date fields from overrides to avoid overwriting with raw objects
-        const { startTime: _s, endTime: _e, ...otherOverrides } = overrides;
-
+  const calendarEvents = useMemo(
+    () =>
+      appointments.map((appt) => {
+        const meta = TYPE_META[appt.type] || TYPE_META.EXAM;
         return {
-            clientId,
-            patientId,
-            vetId,
-            type: props.type,
-            status: props.status,
-            notes: props.notes,
-            startTime,
-            endTime,
-            ...otherOverrides
+          id: String(appt.id),
+          title: `${appt.patientName || 'Ασθενής'} · ${appt.clientFirstName || ''} ${appt.clientLastName || ''}`.trim(),
+          start: appt.startTime,
+          end: appt.endTime,
+          backgroundColor: meta.color,
+          borderColor: meta.color,
+          extendedProps: appt,
         };
+      }),
+    [appointments]
+  );
+
+  const handleViewChange = (view) => {
+    setCalendarView(view);
+    const api = calendarRef.current?.getApi();
+    if (api) {
+      api.changeView(view);
+    }
+  };
+
+  const shiftWeek = (deltaDays) => {
+    const next = new Date(weekAnchor);
+    next.setDate(next.getDate() + deltaDays);
+    setWeekAnchor(next);
+    setSelectedDateKey(toDateKey(next));
+  };
+
+  const openCreateModal = (initialDate = null) => {
+    const start = initialDate ? new Date(initialDate) : new Date();
+    if (!initialDate) {
+      start.setMinutes(0, 0, 0);
+      start.setHours(start.getHours() + 1);
+    }
+    const end = new Date(start.getTime() + 30 * 60 * 1000);
+
+    setEditingAppt(null);
+    setSelectedClient(null);
+    setClientPatients([]);
+    setModalError('');
+    setFormData({
+      ...EMPTY_FORM,
+      startTime: toDateTimeLocal(start),
+      endTime: toDateTimeLocal(end),
+    });
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = async (appt) => {
+    setEditingAppt(appt);
+    setModalError('');
+    const matchedClient = clients.find((c) => c.id === appt.clientId) || {
+      id: appt.clientId,
+      firstName: appt.clientFirstName || '',
+      lastName: appt.clientLastName || '',
+      phone: appt.clientPhone || '',
     };
+    setSelectedClient(matchedClient);
+    await loadPatientsForClient(appt.clientId);
+    setFormData({
+      clientId: appt.clientId || '',
+      patientId: appt.patientId || '',
+      vetId: appt.vetId || '',
+      startTime: toDateTimeLocal(appt.startTime),
+      endTime: toDateTimeLocal(appt.endTime),
+      type: appt.type || 'EXAM',
+      status: appt.status || 'SCHEDULED',
+      reason: appt.reason || '',
+      notes: appt.notes || '',
+    });
+    setIsModalOpen(true);
+  };
 
-    // ============================================
-    // DRAG & DROP / RESIZE HANDLER (Robust)
-    // ============================================
-    const handleEventDrop = async (info) => {
-        const { event, oldEvent } = info;
-        // Calculate duration if end is null
-        let newStart = event.start;
-        let newEnd = event.end;
-        if (!newEnd) {
-            // Use original duration if possible, else default to 30min
-            let duration = 30 * 60000;
-            if (oldEvent && oldEvent.start && oldEvent.end) {
-                duration = oldEvent.end.getTime() - oldEvent.start.getTime();
-            } else if (event.extendedProps && event.extendedProps.start && event.extendedProps.end) {
-                const origStart = new Date(event.extendedProps.start);
-                const origEnd = new Date(event.extendedProps.end);
-                duration = origEnd.getTime() - origStart.getTime();
-            }
-            newEnd = new Date(newStart.getTime() + duration);
-        }
+  const handleClientSelect = (client) => {
+    setSelectedClient(client);
+    if (client) {
+      setFormData((prev) => ({ ...prev, clientId: client.id, patientId: '' }));
+      loadPatientsForClient(client.id);
+    } else {
+      setFormData((prev) => ({ ...prev, clientId: '', patientId: '' }));
+      setClientPatients([]);
+    }
+  };
 
-        // Drag & Drop Logic: Reactivate if moving to future
-        const isFuture = newStart > new Date();
-        let statusOverride = undefined;
-        if (isFuture && event.extendedProps.status === 'SCHEDULED') {
-            statusOverride = 'SCHEDULED';
-        }
-
-        // Use helper to construct payload with flat IDs
-        const payload = formatPayload(event, {
-            startTime: newStart,
-            endTime: newEnd,
-            status: statusOverride
-        });
-
-        try {
-            await api.put(`${API_BASE_URL}/appointments/${event.id}`, payload, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            alert('Appointment moved!');
-            fetchAppointments();
-        } catch (error) {
-            info.revert();
-            alert('Failed to move appointment. Please try again.');
-        }
-    };
-
-    // Alias for resize
-    const handleEventResize = handleEventDrop;
-
-    // ============================================
-    // FORM HANDLERS, MODAL, SEARCH, ETC.
-    // ============================================
-    const handleFormChange = (e) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({
-            ...prev,
-            [name]: value
-        }));
-    };
-
-    const resetForm = () => {
-        setFormData({
-            clientId: '',
-            clientName: '',
-            patientId: '',
-            vetId: '',
-            type: 'EXAM',
-            status: 'SCHEDULED',
-            notes: '',
-            startTime: '',
-            endTime: ''
-        });
-        setSelectedClient(null);
-        setPatients([]);
-        setSelectedSlot({ start: null, end: null });
-        setHistoryPatient(null);
-    };
-
-    const handleSearchResultClick = (appointment) => {
-        setShowModal(true);
-        setIsEditMode(true);
-        setSelectedAppointment(appointment);
-        setSelectedSlot({
-            start: new Date(appointment.startTime),
-            end: appointment.endTime ? new Date(appointment.endTime) : null
-        });
-    };
-
-    const formatDisplayDateTime = (dateString) => {
-        if (!dateString) return '';
-        const date = new Date(dateString);
-        return date.toLocaleString('en-US', {
-            weekday: 'short',
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
-    };
-
-    // ============================================
-    // ACTIONS: SAVE, DELETE, EXAMINE, HISTORY
-    // ============================================
-    const handleSave = async () => {
-        if (!formData.clientId || !formData.patientId || !formData.vetId || !formData.startTime) {
-            alert('Please fill in all required fields (Client, Patient, Vet, Start Time).');
-            return;
-        }
-
-        const payload = {
-            clientId: formData.clientId,
-            patientId: formData.patientId,
-            vetId: formData.vetId,
-            type: formData.type,
-            status: formData.status,
-            notes: formData.notes,
-            startTime: new Date(formData.startTime).toISOString(),
-            endTime: formData.endTime ? new Date(formData.endTime).toISOString() : null
-        };
-
-        try {
-            const config = { headers: { Authorization: `Bearer ${token}` } };
-
-            if (selectedAppointment?.id) {
-                // Update existing
-                await api.put(`${API_BASE_URL}/appointments/${selectedAppointment.id}`, payload, config);
-            } else {
-                // Create new
-                await api.post(`${API_BASE_URL}/appointments`, payload, config);
-            }
-
-            setShowModal(false);
-            resetForm();
-            fetchAppointments();
-        } catch (error) {
-            console.error('Error saving appointment:', error);
-            alert('Failed to save appointment. Please try again.');
-        }
-    };
-
-    const handleDelete = async () => {
-        if (!selectedAppointment?.id) return;
-
-        if (!window.confirm('Are you sure you want to delete this appointment?')) {
-            return;
-        }
-
-        try {
-            const config = { headers: { Authorization: `Bearer ${token}` } };
-            await api.delete(`${API_BASE_URL}/appointments/${selectedAppointment.id}`, config);
-            setShowModal(false);
-            resetForm();
-            fetchAppointments();
-        } catch (error) {
-            console.error('Error deleting appointment:', error);
-            alert('Failed to delete appointment.');
-        }
-    };
-
-    const handleStartExam = async () => {
-        if (!selectedAppointment?.id) return;
-
-        try {
-            const config = { headers: { Authorization: `Bearer ${token}` } };
-
-            // Step 1: Call generic API to update status to IN_PROGRESS
-            const payload = formatPayload(selectedAppointment, { status: 'IN_PROGRESS' });
-            await api.put(`${API_BASE_URL}/appointments/${selectedAppointment.id}`, payload, config);
-
-            // Step 2 & 3: Close AppointmentModal and Open ExamModal
-            setExamInitialData(null);
-            setIsExamReadOnly(false);
-            setIsEditingHistory(false);
-            setShowModal(false);
-            setExamAppointment(selectedAppointment);
-            setShowExamModal(true);
-
-            // Refresh calendar
-            fetchAppointments();
-        } catch (error) {
-            console.error("Error starting exam:", error);
-            alert("Failed to start examination. Please try again.");
-        }
-    };
-
-    const handleViewRecord = async () => {
-        if (!selectedAppointment?.id) return;
-        try {
-            const config = { headers: { Authorization: `Bearer ${token}` } };
-            const response = await api.get(`${API_BASE_URL}/medical-records/appointment/${selectedAppointment.id}`, config);
-
-            setExamInitialData(response.data);
-            setExamAppointment(selectedAppointment);
-            setIsExamReadOnly(true);
-            setIsEditingHistory(false);
-            setShowModal(false);
-            setShowExamModal(true);
-        } catch (error) {
-            // Handle 404: Open in Create Mode
-            if (error.response && error.response.status === 404) {
-                setExamInitialData(null);
-                setExamAppointment(selectedAppointment);
-                setIsExamReadOnly(false);
-                setIsEditingHistory(false);
-                setShowModal(false);
-                setShowExamModal(true);
-            } else {
-                console.error("Error fetching medical record:", error);
-                alert("Failed to load medical record.");
-            }
-        }
-    };
-
-    const handleCompleteExam = async (examData) => {
-        // If editing history, handle update instead
-        if (isEditingHistory) {
-            handleUpdateHistoryRecord(examData);
-            return;
-        }
-
-        if (!examAppointment?.id) return;
-
-        try {
-            const config = { headers: { Authorization: `Bearer ${token}` } };
-
-            const payload = {
-                appointmentId: examAppointment.id,
-                weight: parseFloat(examData.weight),
-                temperature: parseFloat(examData.temperature),
-                symptoms: examData.symptoms,
-                diagnosis: examData.diagnosis,
-                treatment: examData.treatment
-            };
-
-            // POST /api/medical-records
-            await api.post(`${API_BASE_URL}/medical-records`, payload, config);
-
-            setShowExamModal(false);
-            setExamAppointment(null);
-            fetchAppointments();
-        } catch (error) {
-            console.error("Error completing exam:", error);
-            alert("Failed to complete examination. Please try again.");
-        }
-    };
-
-    // ============================================
-    // HISTORY HANDLERS
-    // ============================================
-    const handleHistory = () => {
-        const props = selectedAppointment?.extendedProps || selectedAppointment || {};
-        const patient = props.patient;
-        const client = props.client;
-
-        if (!patient?.id) {
-            alert("Please select a patient first.");
-            return;
-        }
-
-        setHistoryPatient({
-            ...patient,
-            ownerName: client ? `${client.firstName} ${client.lastName}` : ''
-        });
-        setShowModal(false);
-        setShowHistoryModal(true);
-    };
-
-    const handleBackToAppointment = () => {
-        setShowHistoryModal(false);
-        setHistoryPatient(null);
-        setShowModal(true);
-    };
-
-    const handleViewHistoryRecord = (record) => {
-        setExamInitialData(record);
-        // Mock appointment object for header display
-        setExamAppointment({ extendedProps: { patient: historyPatient } });
-        setIsExamReadOnly(true);
-        setIsEditingHistory(false);
-        setShowHistoryModal(false);
-        setShowExamModal(true);
-    };
-
-    const handleEditHistoryRecord = (record) => {
-        setExamInitialData(record);
-        // Mock appointment object for header display
-        setExamAppointment({ extendedProps: { patient: historyPatient } });
-        setIsExamReadOnly(false);
-        setIsEditingHistory(true);
-        setShowHistoryModal(false);
-        setShowExamModal(true);
-    };
-
-    const handleUpdateHistoryRecord = async (examData) => {
-        if (!examInitialData?.id) return;
-
-        try {
-            const config = { headers: { Authorization: `Bearer ${token}` } };
-            const payload = {
-                id: examInitialData.id,
-                weight: parseFloat(examData.weight),
-                temperature: parseFloat(examData.temperature),
-                symptoms: examData.symptoms,
-                diagnosis: examData.diagnosis,
-                treatment: examData.treatment
-            };
-
-            await api.put(`${API_BASE_URL}/medical-records/${examInitialData.id}`, payload, config);
-
-            setShowExamModal(false);
-            setShowHistoryModal(true); // Return to history list
-        } catch (error) {
-            console.error("Error updating record:", error);
-            alert("Failed to update medical record.");
-        }
-    };
-
-    const handleCloseExamModal = () => {
-        setShowExamModal(false);
-        setExamAppointment(null);
-        setExamInitialData(null);
-        setIsEditingHistory(false);
-        setIsExamReadOnly(false);
-
-        // If we were in history flow (patient is set), return to history list
-        if (historyPatient) {
-            setShowHistoryModal(true);
-        }
-    };
-
-    // ============================================
-    // RENDER
-    // ============================================
-    if (loading) {
-        return (
-            <div className="p-8">
-                <div className="flex items-center justify-center h-64">
-                    <div className="text-lg text-gray-500">Loading...</div>
-                </div>
-            </div>
-        );
+  const handleSaveAppointment = async (e) => {
+    e.preventDefault();
+    if (!formData.clientId || !formData.patientId || !formData.startTime) {
+      setModalError('Επιλέξτε πελάτη, ασθενή και ώρα έναρξης.');
+      return;
     }
 
-    return (
-        <div className="p-8">
-            {/* ===== HEADER & SEARCH ===== */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-900">Appointments</h1>
-                    <p className="text-gray-500 mt-1">Manage your schedule efficiently</p>
-                </div>
+    setSaving(true);
+    setModalError('');
+    try {
+      const payload = {
+        clientId: Number(formData.clientId),
+        patientId: Number(formData.patientId),
+        vetId: formData.vetId ? Number(formData.vetId) : null,
+        startTime: new Date(formData.startTime).toISOString(),
+        endTime: formData.endTime
+          ? new Date(formData.endTime).toISOString()
+          : new Date(new Date(formData.startTime).getTime() + 30 * 60 * 1000).toISOString(),
+        type: formData.type,
+        status: formData.status,
+        reason: formData.reason,
+        notes: formData.notes,
+      };
 
-                <div className="flex items-center gap-4 w-full md:w-auto">
-                    {/* Search Input */}
-                    <div className="relative w-full md:w-64">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                        </div>
-                        <input
-                            type="text"
-                            className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                            placeholder="Search client, patient..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                        {searchTerm && (
-                            <button
-                                onClick={() => setSearchTerm('')}
-                                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
-                            >
-                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        )}
-                    </div>
+      if (editingAppt) {
+        await updateAppointment(editingAppt.id, payload);
+      } else {
+        await createAppointment(payload);
+      }
+      setIsModalOpen(false);
+    } catch (err) {
+      setModalError(err.response?.data?.message || 'Αποτυχία αποθήκευσης ραντεβού.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
-                    {/* New Appointment Button */}
-                    <button
-                        onClick={handleNewAppointment}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-semibold flex items-center gap-2 whitespace-nowrap shadow-sm"
-                    >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                        </svg>
-                        New Appointment
-                    </button>
-                </div>
-            </div>
+  const handleStatusChange = async (appt, newStatus) => {
+    await updateAppointment(appt.id, {
+      clientId: appt.clientId,
+      patientId: appt.patientId,
+      vetId: appt.vetId || null,
+      startTime: appt.startTime,
+      endTime: appt.endTime,
+      type: appt.type,
+      status: newStatus,
+      reason: appt.reason || '',
+      notes: appt.notes || '',
+    });
+    setStatusTarget(null);
+  };
 
-            {/* ===== LEGEND ===== */}
-            <div className="flex flex-wrap gap-3 mb-6">
-                {APPOINTMENT_TYPES.map(type => (
-                    <div key={type.value} className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full border border-gray-200 shadow-sm">
-                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: type.color }}></div>
-                        <span className="text-sm font-medium text-gray-700">{type.label}</span>
-                    </div>
-                ))}
-            </div>
+  const handleDelete = async (id) => {
+    await deleteAppointment(id);
+  };
 
-            {/* ===== SEARCH RESULTS TABLE ===== */}
-            {showSearchResults && (
-                <div className="bg-white rounded-lg shadow-md overflow-hidden mb-8">
-                    {searchResults.length === 0 ? (
-                        <div className="px-6 py-12 text-center text-gray-400">
-                            No appointments found matching "{searchTerm}"
-                        </div>
-                    ) : (
-                        <table className="w-full text-left border-collapse">
-                            <thead>
-                                <tr className="bg-gray-50 border-b border-gray-200">
-                                    <th className="px-6 py-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Date/Time
-                                    </th>
-                                    <th className="px-6 py-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Owner (Phone)
-                                    </th>
-                                    <th className="px-6 py-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Pet
-                                    </th>
-                                    <th className="px-6 py-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Reason
-                                    </th>
-                                    <th className="px-6 py-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Status
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="bg-white divide-y divide-gray-100">
-                                {searchResults.map((appointment) => (
-                                    <tr
-                                        key={appointment.id}
-                                        onClick={() => handleSearchResultClick(appointment)}
-                                        className="hover:bg-blue-50 cursor-pointer transition-colors"
-                                    >
-                                        <td className="px-6 py-4">
-                                            <div className="font-semibold text-gray-900">
-                                                {formatDisplayDateTime(appointment.startTime)}
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="font-semibold text-gray-900">
-                                                {appointment.client?.firstName} {appointment.client?.lastName}
-                                            </div>
-                                            <div className="text-sm text-gray-500">
-                                                {appointment.client?.phone || appointment.client?.phoneNumber || 'No phone'}
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="font-semibold text-gray-900">
-                                                🐾 {appointment.patient?.name || 'Unknown'}
-                                            </div>
-                                            <div className="text-sm text-gray-500">
-                                                {appointment.patient?.species || ''}
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="text-gray-900">{appointment.type}</div>
-                                            {appointment.notes && (
-                                                <div className="text-sm text-gray-500 truncate max-w-xs">
-                                                    {appointment.notes}
-                                                </div>
-                                            )}
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <StatusButton
-                                                status={appointment.status}
-                                                onClick={() => handleSearchResultClick(appointment)}
-                                            />
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    )}
-                </div>
-            )}
-
-            {/* ===== CALENDAR SECTION ===== */}
-            {!showSearchResults && (
-                <div className="bg-white rounded-lg shadow-md overflow-hidden p-6">
-                    <FullCalendar
-                        plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-                        initialView="timeGridWeek"
-                        headerToolbar={{
-                            left: 'prev,next today',
-                            center: 'title',
-                            right: 'dayGridMonth,timeGridWeek,timeGridDay'
-                        }}
-                        events={events}
-                        selectable={true}
-                        selectMirror={true}
-                        dayMaxEvents={true}
-                        weekends={true}
-                        select={handleDateSelect}
-                        eventClick={handleEventClick}
-                        slotMinTime="00:00:00"
-                        slotMaxTime="24:00:00"
-                        allDaySlot={false}
-                        slotDuration="00:30:00"
-                        height="auto"
-                        eventDisplay="block"
-                        nowIndicator={true}
-                        editable={true}
-                        eventDrop={handleEventDrop}
-                        eventResize={handleEventResize}
-                    />
-                </div>
-            )}
-
-            {/* ===== APPOINTMENT MODAL ===== */}
-            {showModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col p-8">
-                        {/* Modal Header */}
-                        <div className="px-8 py-5 border-b border-gray-200 flex justify-between items-center bg-gray-50 mb-6 -mx-8 -mt-8 rounded-t-lg">
-                            <div className="ml-8">
-                                <div className="flex items-center gap-3">
-                                    <h2 className="text-2xl font-bold text-gray-900">
-                                        {formData.status === 'COMPLETED' ? 'Medical Record' : (isExpired ? 'Appointment Expired' : (isEditMode ? 'Edit Appointment' : 'New Appointment'))}
-                                    </h2>
-                                    {formData.status === 'COMPLETED' && (
-                                        <span className="px-3 py-1 bg-green-100 text-green-800 text-xs font-bold rounded-full uppercase">
-                                            🔒 Completed
-                                        </span>
-                                    )}
-                                    {isExpired && (
-                                        <span className="px-3 py-1 bg-gray-100 text-gray-800 text-xs font-bold rounded-full uppercase">
-                                            ⚠️ Expired
-                                        </span>
-                                    )}
-                                </div>
-                                {selectedSlot.start && (
-                                    <p className="text-sm text-gray-500 mt-1">
-                                        {selectedSlot.start.toLocaleDateString('en-US', {
-                                            weekday: 'long',
-                                            year: 'numeric',
-                                            month: 'long',
-                                            day: 'numeric'
-                                        })}
-                                    </p>
-                                )}
-                            </div>
-                            <button
-                                onClick={() => { setShowModal(false); resetForm(); }}
-                                className="text-gray-400 hover:text-gray-600 text-2xl font-bold mr-8"
-                            >
-                                ×
-                            </button>
-                        </div>
-
-                        {/* Modal Body */}
-                        <div className="py-6 overflow-y-auto flex-1">
-                            {isExpired && (
-                                <div className="mb-6 p-4 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 rounded-r-md">
-                                    <p className="font-bold flex items-center gap-2">
-                                        <span className="text-xl">⚠️</span> This appointment has passed.
-                                    </p>
-                                    <p className="mt-1 ml-8 text-sm">Drag and drop it to a future time/date on the calendar to reactivate it.</p>
-                                </div>
-                            )}
-                            <div className="grid grid-cols-2 gap-6">
-                                {/* Start Time */}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Start Time <span className="text-red-500">*</span>
-                                    </label>
-                                    <input
-                                        type="datetime-local"
-                                        name="startTime"
-                                        value={formData.startTime}
-                                        onChange={handleFormChange}
-                                        className="w-full border border-gray-300 rounded-md px-4 py-2"
-                                        disabled={isLocked}
-                                    />
-                                </div>
-                                {/* End Time */}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        End Time <span className="text-red-500">*</span>
-                                    </label>
-                                    <input
-                                        type="datetime-local"
-                                        name="endTime"
-                                        value={formData.endTime}
-                                        onChange={handleFormChange}
-                                        className="w-full border border-gray-300 rounded-md px-4 py-2"
-                                        disabled={isLocked}
-                                    />
-                                </div>
-
-                                {/* Client */}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Client <span className="text-red-500">*</span>
-                                    </label>
-                                    <ClientSearchDropdown
-                                        clients={clients}
-                                        selectedClient={selectedClient}
-                                        onSelect={handleClientSelect}
-                                        disabled={isEditMode || isLocked}
-                                    />
-                                </div>
-
-                                {/* Patient */}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Patient <span className="text-red-500">*</span>
-                                        {patientsLoading && <span className="text-blue-500 ml-2">(Loading...)</span>}
-                                    </label>
-                                    {!selectedClient ? (
-                                        <div className="w-full border border-dashed border-gray-300 rounded-md px-4 py-2 bg-gray-50 text-gray-400">
-                                            Select a client first
-                                        </div>
-                                    ) : patientsLoading ? (
-                                        <div className="w-full border border-gray-300 rounded-md px-4 py-2 bg-gray-50 text-gray-500">
-                                            Loading pets...
-                                        </div>
-                                    ) : patients.length === 0 ? (
-                                        <div className="w-full border border-yellow-300 rounded-md px-4 py-2 bg-yellow-50 text-yellow-800">
-                                            ⚠️ No pets registered.{' '}
-                                            <a href="/clients" className="text-blue-600 hover:underline">Add a pet</a>
-                                        </div>
-                                    ) : (
-                                        <select
-                                            name="patientId"
-                                            value={formData.patientId}
-                                            onChange={handleFormChange}
-                                            className="w-full border border-gray-300 rounded-md px-4 py-2"
-                                            disabled={isLocked}
-                                        >
-                                            <option value="">Select a pet...</option>
-                                            {patients.map(patient => (
-                                                <option key={patient.id} value={patient.id}>
-                                                    {patient.name} ({patient.species}{patient.breed ? ` - ${patient.breed}` : ''})
-                                                </option>
-                                            ))}
-                                        </select>
-                                    )}
-                                </div>
-
-                                {/* Veterinarian */}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Veterinarian <span className="text-red-500">*</span>
-                                    </label>
-                                    <select
-                                        name="vetId"
-                                        value={formData.vetId}
-                                        onChange={handleFormChange}
-                                        className="w-full border border-gray-300 rounded-md px-4 py-2"
-                                        disabled={isLocked}
-                                    >
-                                        <option value="">Select a vet...</option>
-                                        {vets.map(vet => (
-                                            <option key={vet.id} value={vet.id}>
-                                                {vet.firstName && vet.lastName ? `${vet.firstName} ${vet.lastName}` : vet.username}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* Appointment Type */}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Appointment Type
-                                    </label>
-                                    <select
-                                        name="type"
-                                        value={formData.type}
-                                        onChange={handleFormChange}
-                                        className="w-full border border-gray-300 rounded-md px-4 py-2"
-                                        disabled={isLocked}
-                                    >
-                                        {APPOINTMENT_TYPES.map(type => (
-                                            <option key={type.value} value={type.value}>
-                                                {type.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* Status (Edit Mode Only - NOT locked for status changes until saved) */}
-                                {isEditMode && (
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Status
-                                        </label>
-                                        <select
-                                            name="status"
-                                            value={formData.status}
-                                            onChange={handleFormChange}
-                                            className="w-full border border-gray-300 rounded-md px-4 py-2"
-                                            disabled={isLocked}
-                                        >
-                                            {APPOINTMENT_STATUSES.map(status => (
-                                                <option key={status.value} value={status.value}>
-                                                    {status.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                )}
-
-                                {/* Notes (Full Width - Read-only when locked) */}
-                                <div className={isEditMode ? 'col-span-1' : 'col-span-2'}>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Notes {isLocked && <span className="text-gray-400">(Read Only)</span>}
-                                    </label>
-                                    <textarea
-                                        name="notes"
-                                        value={formData.notes}
-                                        onChange={handleFormChange}
-                                        readOnly={isLocked}
-                                        rows={3}
-                                        placeholder={isLocked ? '' : 'Add any notes about this appointment...'}
-                                        className={`w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none ${isLocked ? 'bg-gray-100 text-gray-600 cursor-not-allowed' : ''
-                                            }`}
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Modal Footer */}
-                        <div className="flex justify-between items-center mt-8 pt-6 border-t border-gray-100">
-                            {/* Left Group */}
-                            <div className="flex gap-3">
-                                {selectedAppointment?.id && (
-                                    <>
-                                        {!isExpired && (
-                                            <button
-                                                onClick={handleDelete}
-                                                className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md font-bold transition-colors"
-                                                disabled={isLocked}
-                                            >
-                                                Delete
-                                            </button>
-                                        )}
-                                        {!isLocked && (
-                                            <button
-                                                onClick={handleStartExam}
-                                                className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md font-bold transition-colors"
-                                            >
-                                                Examine
-                                            </button>
-                                        )}
-                                        <button
-                                            onClick={handleHistory}
-                                            className="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-md font-bold transition-colors"
-                                        >
-                                            History
-                                        </button>
-                                    </>
-                                )}
-                            </div>
-
-                            {/* Right Group */}
-                            <div className="flex gap-3">
-                                <button
-                                    onClick={() => { setShowModal(false); resetForm(); }}
-                                    className="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-md font-bold transition-colors"
-                                >
-                                    Cancel
-                                </button>
-                                {!isExpired && (
-                                    <button
-                                        onClick={handleSave}
-                                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md font-bold transition-colors"
-                                        disabled={isLocked}
-                                    >
-                                        {selectedAppointment?.id ? 'Update' : 'Save'}
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* ===== PATIENT HISTORY MODAL ===== */}
-            {showHistoryModal && (
-                <PatientHistoryModal
-                    patient={historyPatient}
-                    onClose={handleBackToAppointment}
-                    onViewRecord={handleViewHistoryRecord}
-                    onEditRecord={handleEditHistoryRecord}
-                    token={token}
-                />
-            )}
-
-            {/* ===== EXAMINATION MODAL ===== */}
-            {showExamModal && (
-                <ExaminationModal
-                    appointment={examAppointment}
-                    initialData={examInitialData}
-                    readOnly={isExamReadOnly}
-                    isEditingHistory={isEditingHistory}
-                    onClose={handleCloseExamModal}
-                    onComplete={handleCompleteExam}
-                />
-            )}
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+            Ημερολόγιο Ραντεβού
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Προγραμματισμός επισκέψεων και ημερήσια κλινική ατζέντα
+          </p>
         </div>
-    );
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Desktop view switcher */}
+          <div className="hidden lg:inline-flex items-center gap-1 p-1 rounded-full bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700">
+            {[
+              { id: 'timeGridDay', label: 'Ημέρα' },
+              { id: 'timeGridWeek', label: 'Εβδομάδα' },
+              { id: 'dayGridMonth', label: 'Μήνας' },
+            ].map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => handleViewChange(v.id)}
+                className={`min-h-[44px] px-4 rounded-full text-sm font-semibold transition-colors ${
+                  calendarView === v.id
+                    ? 'bg-[#0F766E] text-white dark:bg-[#14B8A6] dark:text-slate-950'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+
+          <Button pill onClick={() => openCreateModal()} className="w-full sm:w-auto">
+            + Νέο Ραντεβού
+          </Button>
+        </div>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-300"
+        >
+          {error}
+        </div>
+      )}
+
+      {/* Mobile & Tablet (< lg): 7-Day Strip + Agenda Cards */}
+      <div className="lg:hidden space-y-4">
+        <Card className="p-3 sm:p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              size="icon"
+              variant="secondary"
+              aria-label="Προηγούμενη εβδομάδα"
+              onClick={() => shiftWeek(-7)}
+            >
+              ‹
+            </Button>
+            <span className="text-sm font-semibold text-slate-900 dark:text-white">
+              {new Date(selectedDateKey).toLocaleDateString('el-GR', {
+                weekday: 'long',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+              })}
+            </span>
+            <Button
+              size="icon"
+              variant="secondary"
+              aria-label="Επόμενη εβδομάδα"
+              onClick={() => shiftWeek(7)}
+            >
+              ›
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1.5">
+            {weekDays.map((day) => {
+              const key = toDateKey(day);
+              const isSelected = key === selectedDateKey;
+              const hasAppts = (appointmentsByDay[key] || []).length > 0;
+
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setSelectedDateKey(key)}
+                  aria-pressed={isSelected}
+                  className={`flex flex-col items-center justify-center min-h-[60px] rounded-xl text-xs font-semibold transition-colors ${
+                    isSelected
+                      ? 'bg-[#0F766E] text-white dark:bg-[#14B8A6] dark:text-slate-950'
+                      : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="text-[11px] opacity-80">
+                    {GREEK_WEEKDAYS_SHORT[day.getDay()]}
+                  </span>
+                  <span className="text-sm font-mono tabular-nums mt-0.5">{day.getDate()}</span>
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full mt-1 ${
+                      hasAppts
+                        ? isSelected
+                          ? 'bg-white dark:bg-slate-950'
+                          : 'bg-[#0F766E] dark:bg-[#14B8A6]'
+                        : 'bg-transparent'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+
+        {loading ? (
+          <Card className="text-center py-10 text-slate-500 dark:text-slate-400">
+            Φόρτωση ραντεβού...
+          </Card>
+        ) : selectedDayAppointments.length === 0 ? (
+          <Card className="text-center py-10 text-slate-500 dark:text-slate-400">
+            Δεν υπάρχουν ραντεβού για αυτή την ημέρα.
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            {selectedDayAppointments.map((appt) => {
+              const typeMeta = TYPE_META[appt.type] || TYPE_META.EXAM;
+              const statusMeta = STATUS_META[appt.status] || STATUS_META.SCHEDULED;
+
+              return (
+                <Card key={appt.id} className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <div className="text-sm font-mono tabular-nums font-semibold text-[#0F766E] dark:text-[#14B8A6]">
+                        {formatTime(appt.startTime)} – {formatTime(appt.endTime)}
+                      </div>
+                      <Link
+                        to={`/patients/${appt.patientId}`}
+                        className="block text-base font-bold text-slate-900 dark:text-white hover:underline"
+                      >
+                        {appt.patientName || `Ασθενής #${appt.patientId}`}
+                      </Link>
+                      <p className="text-sm text-slate-500 dark:text-slate-400">
+                        {appt.clientFirstName} {appt.clientLastName}
+                        {appt.reason ? ` · ${appt.reason}` : ''}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col items-end gap-1.5">
+                      <Badge variant={typeMeta.variant}>{typeMeta.label}</Badge>
+                      <button
+                        type="button"
+                        onClick={() => setStatusTarget(appt)}
+                        className="min-h-[32px]"
+                      >
+                        <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                    <Button size="sm" variant="secondary" onClick={() => setStatusTarget(appt)}>
+                      Κατάσταση
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={() => openEditModal(appt)}>
+                      Επεξεργασία
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-red-600 dark:text-red-400 ml-auto"
+                      onClick={() => handleDelete(appt.id)}
+                    >
+                      Διαγραφή
+                    </Button>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop (>= lg): FullCalendar */}
+      <Card className="hidden lg:block p-4">
+        <FullCalendar
+          ref={calendarRef}
+          plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+          initialView={calendarView}
+          headerToolbar={{
+            left: 'prev,next today',
+            center: 'title',
+            right: '',
+          }}
+          locale="el"
+          firstDay={1}
+          slotMinTime="08:00:00"
+          slotMaxTime="21:00:00"
+          height="auto"
+          events={calendarEvents}
+          dateClick={(info) => openCreateModal(info.date)}
+          eventClick={(info) => {
+            const appt = info.event.extendedProps;
+            if (appt) openEditModal(appt);
+          }}
+        />
+      </Card>
+
+      {/* Create / Edit Appointment Modal */}
+      <BottomSheetModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editingAppt ? 'Επεξεργασία Ραντεβού' : 'Νέο Ραντεβού'}
+        size="lg"
+      >
+        {modalError && (
+          <div
+            role="alert"
+            className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-300"
+          >
+            {modalError}
+          </div>
+        )}
+
+        <form onSubmit={handleSaveAppointment} className="space-y-4">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Πελάτης / Ιδιοκτήτης *
+            </label>
+            <ClientSearchDropdown
+              clients={clients}
+              selectedClient={selectedClient}
+              onSelect={handleClientSelect}
+              disabled={Boolean(editingAppt)}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="appt-patient" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Ασθενής *
+              </label>
+              <select
+                id="appt-patient"
+                value={formData.patientId}
+                onChange={(e) => setFormData((p) => ({ ...p, patientId: e.target.value }))}
+                required
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl text-sm bg-white dark:bg-[#111827] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700"
+              >
+                <option value="">Επιλέξτε ζώο</option>
+                {clientPatients.map((pet) => (
+                  <option key={pet.id} value={pet.id}>
+                    {pet.name} ({pet.species})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="appt-vet" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Κτηνίατρος
+              </label>
+              <select
+                id="appt-vet"
+                value={formData.vetId}
+                onChange={(e) => setFormData((p) => ({ ...p, vetId: e.target.value }))}
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl text-sm bg-white dark:bg-[#111827] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700"
+              >
+                <option value="">Οποιοσδήποτε κτηνίατρος</option>
+                {vets.map((vet) => (
+                  <option key={vet.id} value={vet.id}>
+                    {vet.firstName} {vet.lastName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="appt-type" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Τύπος Επίσκεψης
+              </label>
+              <select
+                id="appt-type"
+                value={formData.type}
+                onChange={(e) => setFormData((p) => ({ ...p, type: e.target.value }))}
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl text-sm bg-white dark:bg-[#111827] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700"
+              >
+                {Object.entries(TYPE_META).map(([key, meta]) => (
+                  <option key={key} value={key}>
+                    {meta.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="appt-status" className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Κατάσταση
+              </label>
+              <select
+                id="appt-status"
+                value={formData.status}
+                onChange={(e) => setFormData((p) => ({ ...p, status: e.target.value }))}
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl text-sm bg-white dark:bg-[#111827] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700"
+              >
+                {Object.entries(STATUS_META).map(([key, meta]) => (
+                  <option key={key} value={key}>
+                    {meta.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <Input
+              id="appt-start"
+              type="datetime-local"
+              label="Έναρξη *"
+              value={formData.startTime}
+              onChange={(e) => setFormData((p) => ({ ...p, startTime: e.target.value }))}
+              required
+            />
+
+            <Input
+              id="appt-end"
+              type="datetime-local"
+              label="Λήξη"
+              value={formData.endTime}
+              onChange={(e) => setFormData((p) => ({ ...p, endTime: e.target.value }))}
+            />
+          </div>
+
+          <Input
+            id="appt-reason"
+            label="Αιτία Επίσκεψης"
+            value={formData.reason}
+            onChange={(e) => setFormData((p) => ({ ...p, reason: e.target.value }))}
+          />
+
+          <Input
+            id="appt-notes"
+            label="Σημειώσεις"
+            value={formData.notes}
+            onChange={(e) => setFormData((p) => ({ ...p, notes: e.target.value }))}
+          />
+
+          <div className="flex justify-end gap-3 pt-2">
+            <Button variant="secondary" onClick={() => setIsModalOpen(false)}>
+              Ακύρωση
+            </Button>
+            <Button type="submit" loading={saving}>
+              Αποθήκευση Ραντεβού
+            </Button>
+          </div>
+        </form>
+      </BottomSheetModal>
+
+      {/* Quick Status Change Modal */}
+      <BottomSheetModal
+        isOpen={Boolean(statusTarget)}
+        onClose={() => setStatusTarget(null)}
+        title="Αλλαγή Κατάστασης Ραντεβού"
+        size="sm"
+      >
+        <div className="grid grid-cols-1 gap-2">
+          {Object.entries(STATUS_META).map(([key, meta]) => (
+            <Button
+              key={key}
+              variant={statusTarget?.status === key ? 'primary' : 'secondary'}
+              className="w-full justify-start"
+              onClick={() => handleStatusChange(statusTarget, key)}
+            >
+              {meta.label}
+            </Button>
+          ))}
+        </div>
+      </BottomSheetModal>
+    </div>
+  );
 };
 
 export default AppointmentsPage;

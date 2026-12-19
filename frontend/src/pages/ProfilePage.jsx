@@ -1,198 +1,306 @@
-import React, { useState, useEffect } from 'react';
-import api from '../context/axiosConfig';
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useTheme } from '../context/ThemeContext';
+import { usersAPI } from '../api';
+import { Badge, Button, Card, Input, ThemeToggle } from '../components/ui';
+
+const ROLE_LABELS = {
+  ADMIN: 'Διαχειριστής / ADMIN',
+  ROLE_ADMIN: 'Διαχειριστής / ADMIN',
+  VET: 'Κτηνίατρος / VET',
+  CLIENT: 'Πελάτης / CLIENT',
+};
 
 const ProfilePage = () => {
-    const { token, user, logout } = useAuth();
-    const navigate = useNavigate();
+  const { user, login, token } = useAuth();
+  const { isDark } = useTheme();
 
-    // We keep form state
-    const [formData, setFormData] = useState({
-        firstName: '',
-        lastName: '',
-        email: '',
-        password: '', // Only send if changing
-        confirmPassword: ''
-    });
+  const [formData, setFormData] = useState({
+    firstName: user?.firstName || '',
+    lastName: user?.lastName || '',
+    email: user?.email || '',
+    specialty: user?.specialty || '',
+  });
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState({ type: '', text: '' });
 
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [message, setMessage] = useState({ type: '', text: '' });
+  const [pwForm, setPwForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [savingPw, setSavingPw] = useState(false);
+  const [pwMessage, setPwMessage] = useState({ type: '', text: '' });
+  const [pushStatus, setPushStatus] = useState('');
 
-    useEffect(() => {
-        if (user) {
-            setFormData(prev => ({
-                ...prev,
-                firstName: user.firstName || '',
-                lastName: user.lastName || '',
-                email: user.email || ''
-            }));
-            setLoading(false);
-        }
-    }, [user]);
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
-    };
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    if (!user?.id) return;
 
-    const handleUpdate = async (e) => {
-        e.preventDefault();
-        setMessage({ type: '', text: '' });
+    setMessage({ type: '', text: '' });
+    setSaving(true);
 
-        if (formData.password && formData.password !== formData.confirmPassword) {
-            setMessage({ type: 'error', text: 'Passwords do not match.' });
-            return;
-        }
+    try {
+      const response = await usersAPI.update(user.id, {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        specialty: formData.specialty,
+      });
 
-        setSaving(true);
-        try {
-            const payload = {
-                firstName: formData.firstName,
-                lastName: formData.lastName,
-                email: formData.email
-            };
+      const updatedUser = {
+        ...user,
+        firstName: response.data?.firstName ?? formData.firstName,
+        lastName: response.data?.lastName ?? formData.lastName,
+        email: response.data?.email ?? formData.email,
+        specialty: response.data?.specialty ?? formData.specialty,
+      };
+      if (token) {
+        login(updatedUser, token);
+      }
+      setMessage({ type: 'success', text: 'Τα στοιχεία προφίλ ενημερώθηκαν επιτυχώς.' });
+    } catch (err) {
+      setMessage({
+        type: 'error',
+        text: err.response?.data?.message || 'Αποτυχία ενημέρωσης προφίλ.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
 
-            if (formData.password) {
-                payload.password = formData.password;
-            }
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setPwMessage({ type: '', text: '' });
 
-            // Assuming endpoint is PUT /api/users/{id}
-            await api.put(`http://localhost:8080/api/users/${user.id}`, payload, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+    if (pwForm.newPassword.length < 8) {
+      setPwMessage({ type: 'error', text: 'Ο νέος κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες.' });
+      return;
+    }
+    if (pwForm.newPassword !== pwForm.confirmPassword) {
+      setPwMessage({ type: 'error', text: 'Οι νέοι κωδικοί δεν ταιριάζουν.' });
+      return;
+    }
 
-            setMessage({ type: 'success', text: 'Profile updated successfully. Please re-login if you changed your password.' });
+    setSavingPw(true);
+    try {
+      await usersAPI.changePassword({
+        currentPassword: pwForm.currentPassword,
+        newPassword: pwForm.newPassword,
+      });
+      setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setPwMessage({ type: 'success', text: 'Ο κωδικός πρόσβασης ενημερώθηκε επιτυχώς.' });
+    } catch (err) {
+      setPwMessage({
+        type: 'error',
+        text: err.response?.data?.message || 'Αποτυχία αλλαγής κωδικού.',
+      });
+    } finally {
+      setSavingPw(false);
+    }
+  };
 
-            // Should probably update context user too, but a re-login is safer if data changed significantly
-            if (formData.password) {
-                setTimeout(() => logout(), 2000);
-            }
+  const handleEnablePush = async () => {
+    setPushStatus('');
+    if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) {
+      setPushStatus('Οι ειδοποιήσεις Push δεν υποστηρίζονται από αυτόν τον περιηγητή.');
+      return;
+    }
+    try {
+      const permission = await window.Notification.requestPermission();
+      if (permission !== 'granted') {
+        setPushStatus('Η άδεια ειδοποιήσεων απορρίφθηκε.');
+        return;
+      }
+      await navigator.serviceWorker.register('/sw.js');
+      setPushStatus('Το Service Worker καταχωρήθηκε και οι ειδοποιήσεις ενεργοποιήθηκαν.');
+    } catch {
+      setPushStatus('Αδυναμία ενεργοποίησης ειδοποιήσεων Push σε αυτό το περιβάλλον.');
+    }
+  };
 
-        } catch (err) {
-            console.error("Error updating profile:", err);
-            setMessage({ type: 'error', text: 'Failed to update profile.' });
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    const handleDeleteAccount = async () => {
-        if (!window.confirm("CRITICAL WARNING: Are you sure you want to delete your account? This cannot be undone. Your medical records will be preserved alongside a placeholder doctor.")) {
-            return;
-        }
-
-        try {
-            await api.delete(`http://localhost:8080/api/users/${user.id}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            alert("Account deleted.");
-            logout();
-        } catch (err) {
-            console.error("Error deleting account:", err);
-            alert("Failed to delete account.");
-        }
-    };
-
-    if (loading) return <div className="p-8">Loading profile...</div>;
-
+  if (!user) {
     return (
-        <div className="p-8 max-w-2xl mx-auto">
-            <h1 className="text-3xl font-bold text-gray-900 mb-8">My Profile</h1>
-
-            {message.text && (
-                <div className={`mb-6 p-4 rounded-md ${message.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>
-                    {message.text}
-                </div>
-            )}
-
-            <div className="bg-white rounded-lg shadow-md p-8">
-                <form onSubmit={handleUpdate} className="space-y-6">
-                    <div className="grid grid-cols-2 gap-6">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
-                            <input
-                                type="text"
-                                name="firstName"
-                                value={formData.firstName}
-                                onChange={handleChange}
-                                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
-                            <input
-                                type="text"
-                                name="lastName"
-                                value={formData.lastName}
-                                onChange={handleChange}
-                                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
-                        <input
-                            type="email"
-                            name="email"
-                            value={formData.email}
-                            onChange={handleChange}
-                            className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                        />
-                    </div>
-
-                    <div className="pt-4 border-t border-gray-100">
-                        <h3 className="text-lg font-medium text-gray-900 mb-4">Change Password</h3>
-                        <div className="grid grid-cols-1 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">New Password (leave blank to keep current)</label>
-                                <input
-                                    type="password"
-                                    name="password"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                    className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
-                                <input
-                                    type="password"
-                                    name="confirmPassword"
-                                    value={formData.confirmPassword}
-                                    onChange={handleChange}
-                                    className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex justify-end pt-4">
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md font-semibold transition-colors disabled:opacity-50"
-                        >
-                            {saving ? 'Saving...' : 'Update Profile'}
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            <div className="mt-12 pt-8 border-t border-gray-200">
-                <h3 className="text-xl font-bold text-red-600 mb-2">Danger Zone</h3>
-                <p className="text-gray-600 mb-4">Once you delete your account, there is no going back. Please be certain.</p>
-                <button
-                    onClick={handleDeleteAccount}
-                    className="bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 px-6 py-2 rounded-md font-semibold transition-colors"
-                >
-                    Delete My Account
-                </button>
-            </div>
-        </div>
+      <div className="p-8 text-center text-slate-500 dark:text-slate-400">
+        Φόρτωση προφίλ...
+      </div>
     );
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+            Προφίλ Ιατρού & Ρυθμίσεις
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Διαχείριση προσωπικών στοιχείων, κωδικού και προτιμήσεων εμφάνισης
+          </p>
+        </div>
+        <Badge variant="primary">{ROLE_LABELS[user.role] || user.role || 'VET'}</Badge>
+      </div>
+
+      {message.text && (
+        <div
+          role={message.type === 'error' ? 'alert' : 'status'}
+          className={`p-4 rounded-xl border text-sm font-medium ${
+            message.type === 'error'
+              ? 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
+              : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+          }`}
+        >
+          {message.text}
+        </div>
+      )}
+
+      {/* Personal Details Card */}
+      <Card>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+          Προσωπικά Στοιχεία
+        </h2>
+        <form onSubmit={handleUpdate} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              id="firstName"
+              name="firstName"
+              label="Όνομα"
+              type="text"
+              value={formData.firstName}
+              onChange={handleChange}
+            />
+            <Input
+              id="lastName"
+              name="lastName"
+              label="Επώνυμο"
+              type="text"
+              value={formData.lastName}
+              onChange={handleChange}
+            />
+            <Input
+              id="email"
+              name="email"
+              label="Email Επικοινωνίας"
+              type="email"
+              value={formData.email}
+              onChange={handleChange}
+            />
+            <Input
+              id="specialty"
+              name="specialty"
+              label="Ειδικότητα"
+              type="text"
+              placeholder="π.χ. Παθολογία & Χειρουργική"
+              value={formData.specialty}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <Button type="submit" loading={saving}>
+              Αποθήκευση Αλλαγών
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Change Password Card */}
+      <Card>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+          Αλλαγή Κωδικού
+        </h2>
+
+        {pwMessage.text && (
+          <div
+            role={pwMessage.type === 'error' ? 'alert' : 'status'}
+            className={`mb-4 p-3.5 rounded-xl border text-sm font-medium ${
+              pwMessage.type === 'error'
+                ? 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
+                : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+            }`}
+          >
+            {pwMessage.text}
+          </div>
+        )}
+
+        <form onSubmit={handlePasswordChange} className="space-y-4">
+          <Input
+            id="currentPassword"
+            label="Τρέχων Κωδικός *"
+            type="password"
+            value={pwForm.currentPassword}
+            onChange={(e) => setPwForm((p) => ({ ...p, currentPassword: e.target.value }))}
+            required
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              id="newPassword"
+              label="Νέος Κωδικός *"
+              type="password"
+              value={pwForm.newPassword}
+              onChange={(e) => setPwForm((p) => ({ ...p, newPassword: e.target.value }))}
+              required
+            />
+            <Input
+              id="confirmPassword"
+              label="Επιβεβαίωση Νέου Κωδικού *"
+              type="password"
+              value={pwForm.confirmPassword}
+              onChange={(e) => setPwForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+              required
+            />
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <Button type="submit" variant="secondary" loading={savingPw}>
+              Ενημέρωση Κωδικού
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Push Notifications Card */}
+      <Card className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              Ειδοποιήσεις Push (Tablet / Κινητό)
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Ενεργοποίηση ειδοποιήσεων συσκευής μέσω PWA Service Worker
+            </p>
+          </div>
+          <Button type="button" variant="secondary" onClick={handleEnablePush}>
+            Ενεργοποίηση Push
+          </Button>
+        </div>
+        {pushStatus && (
+          <p role="status" className="text-xs font-medium text-[#0F766E] dark:text-[#14B8A6]">
+            {pushStatus}
+          </p>
+        )}
+      </Card>
+
+      {/* Appearance Card */}
+      <Card className="flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+            Εμφάνιση Εφαρμογής
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Επιλογή φωτεινού ή σκοτεινού θέματος ({isDark ? 'Σκοτεινό' : 'Φωτεινό'})
+          </p>
+        </div>
+        <ThemeToggle />
+      </Card>
+    </div>
+  );
 };
 
 export default ProfilePage;
