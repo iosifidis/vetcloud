@@ -6,11 +6,7 @@
 #
 # Απαιτήσεις:
 #   - .env.production αρχείο με όλες τις μεταβλητές
-#   - Εξωτερικό caddy_network (δημιουργημένο από Caddy container)
 #   - DNS wildcard record στο Cloudflare (*.vetcloud.gr → server IP)
-#
-# Δημιουργία Caddy network (μια φορά στον server):
-#   docker network create caddy_network
 
 services:
 
@@ -83,7 +79,7 @@ services:
       - "8080"
     networks:
       - internal
-      - caddy_network  # Caddy μπορεί να το βρει με hostname "backend"
+      - web  # Caddy μπορεί να το βρει με hostname "backend"
 
   # ---------------------------------------------------------------------------
   # React Frontend (production — static + nginx)
@@ -103,7 +99,7 @@ services:
       - "80"
     networks:
       - internal
-      - caddy_network
+      - web
 
   # ---------------------------------------------------------------------------
   # Caddy — Custom image με Cloudflare DNS plugin
@@ -129,13 +125,13 @@ services:
       - caddy_config:/config
       - caddy_logs:/var/log/caddy
     networks:
-      - caddy_network  # μόνο caddy_network — δεν χρειάζεται internal
+      - web  # μόνο web — δεν χρειάζεται internal
 
 networks:
   internal:
     driver: bridge
-  caddy_network:
-    external: true  # δημιουργημένο εξωτερικά: docker network create caddy_network
+  web:
+    driver: bridge
 
 volumes:
   pgdata:

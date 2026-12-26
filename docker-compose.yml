@@ -83,7 +83,7 @@ services:
       - "8080:8080"
     networks:
       - internal
-      - caddy_network  # join Caddy network για reverse proxy
+      - web  # join external Caddy network για reverse proxy
 
   # ---------------------------------------------------------------------------
   # React Frontend (dev server)
@@ -99,40 +99,17 @@ services:
     ports:
       - "5173:5173"
     environment:
-      VITE_API_URL: http://localhost:8080
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
     networks:
       - internal
-      - caddy_network
-
-  # ---------------------------------------------------------------------------
-  # Caddy Reverse Proxy (dev — χωρίς SSL)
-  # ---------------------------------------------------------------------------
-  caddy:
-    image: caddy:2-alpine  # dev: standard image (no SSL plugin needed)
-    container_name: vetcloud-caddy
-    restart: unless-stopped
-    depends_on:
-      - backend
-      - frontend
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    networks:
-      - caddy_network
+      - web
 
 networks:
   internal:
     driver: bridge
-  caddy_network:
-    name: caddy_network
-    driver: bridge
+  web:
+    external: true
 
 volumes:
   pgdata:
   catalog_pgdata:
-  caddy_data:
-  caddy_config:
