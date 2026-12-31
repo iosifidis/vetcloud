@@ -1,25 +1,16 @@
 # =============================================================================
-# VetCloud — Caddyfile (Production)
+# VetCloud — Caddyfile (Single-Domain Production, Automatic HTTPS)
 # =============================================================================
-# Απαιτεί: Caddy με caddy-dns/cloudflare plugin (βλέπε Dockerfile.caddy)
-# Απαιτεί: CLOUDFLARE_API_TOKEN env var
+# Χρησιμοποιεί το αυτόματο Let's Encrypt HTTP-01 / TLS-ALPN-01 του Caddy
+# (δεν απαιτεί CLOUDFLARE_API_TOKEN).
+# Για multi-tenant wildcard SSL (*.domain.gr), δες το Caddyfile.wildcard.
 #
-# Αντέγραψε αυτό ως /etc/caddy/Caddyfile στο production container
-# ή mount στο docker-compose.production.yml
-
+# Αντικατάστησε το vet.example.com με το domain της κλινικής σου.
 # =============================================================================
-# Wildcard subdomain + apex domain — ένα TLS cert για όλα
-# =============================================================================
-*.vetcloud.gr, vetcloud.gr {
 
-    # Wildcard TLS μέσω Cloudflare DNS Challenge
-    # (HTTP challenge δεν λειτουργεί για wildcards)
-    tls {
-        dns cloudflare {env.CLOUDFLARE_API_TOKEN}
-    }
+vet.example.com {
 
     # --- API Routes → Go Backend ---
-    # Το Host header περνάει αυτούσιο → backend διαβάζει subdomain → tenant slug
     handle /api/* {
         reverse_proxy backend:8080 {
             header_up Host {host}
