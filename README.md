@@ -197,6 +197,26 @@ npm run build
 
 ---
 
+### Γρήγορος οδηγός: Τι βάζεις πού στο πραγματικό `.env` του server
+
+| Μεταβλητή | Τι βάζεις | Πώς το φτιάχνεις |
+| --- | --- | --- |
+| **`POSTGRES_PASSWORD`** | Μόνο γράμματα & αριθμούς (χωρίς `@`, `#`, `/`, `:` για να μη χαλάσει το URL) | `openssl rand -hex 16` |
+| **`DATABASE_URL`** | `postgres://admin:<POSTGRES_PASSWORD>@db:5432/pims_db?sslmode=disable` | Με **ακριβώς** τον ίδιο κωδικό από πάνω και host **`db`** (όχι `localhost`) |
+| **`SUPER_ADMIN_KEY`** | Τυχαίο string για multi-tenant endpoints | `openssl rand -hex 32` |
+| **`JWT_SECRET`** | Τουλάχιστον 32 χαρακτήρες | `openssl rand -hex 32` |
+| **`CRYPTO_KEY`** | **Ακριβώς 64 hex χαρακτήρες** (32 bytes) | `openssl rand -hex 32` |
+| **`ENCRYPTION_KEY`** | **Ακριβώς 64 hex χαρακτήρες** (32 bytes) | `openssl rand -hex 32` (μπορεί να είναι το ίδιο ή νέο) |
+| **`ENVIRONMENT`** | `production` | Στο server πάντα `production` |
+| **`ALLOWED_ORIGINS`** | `https://το-domain-σου` (κόμμα αν είναι πολλά) | Π.χ. `[https://practice.vet.ellak.gr](https://practice.vet.ellak.gr)` |
+| **`CORS_ORIGIN`** | `https://το-domain-σου` | Ίδιο με το `ALLOWED_ORIGINS` |
+| **`VITE_API_URL`** | Κενό `""` (ή `https://το-domain-σου`) | Με κενό δουλεύει αυτόματα σε οποιοδήποτε domain πίσω από Caddy |
+| **`OIDC_REDIRECT_URL`** | `https://το-domain-σου/api/auth/oidc/callback` | Μόνο αν ενεργοποιήσεις SSO (Authentik/Keycloak) |
+| **`INITIAL_ADMIN_*`** | `username`, `email`, και `password` (≥ 8 χαρακτήρες) | Ισχύει μόνο σε **άδειο** πίνακα `users` |
+
+
+---
+
 ## Άδεια Χρήσης (License)
 
 Το VetCloud διανέμεται υπό την άδεια **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)**. Δείτε το αρχείο [LICENSE](LICENSE) για το πλήρες κείμενο της άδειας.
