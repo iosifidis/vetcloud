@@ -85,6 +85,18 @@ docker compose up -d --build
 
 Η εφαρμογή γίνεται διαθέσιμη μέσω Caddy στο `http://localhost` (ή απευθείας το frontend dev server στο `http://localhost:5173` και το Go API στο `http://localhost:8080`).
 
+> **Αυτόματα Migrations:** Τα SQL migrations (`backend-go/db/migrations/*.up.sql`) εκτελούνται **αυτόματα στην εκκίνηση του backend** (πριν τη δημιουργία του αρχικού admin), καταγράφοντας τις εφαρμοσμένες εκδόσεις στον πίνακα `schema_migrations`.
+
+### Troubleshooting / Manual Migration
+
+Σε περίπτωση που χρειαστεί να εκτελέσετε χειροκίνητα τα SQL migrations στη βάση δεδομένων (π.χ. για αποσφαλμάτωση):
+
+```bash
+for f in backend-go/db/migrations/*.up.sql; do
+  docker compose exec -T db psql -U admin -d pims_db < "$f"
+done
+```
+
 ---
 
 ## Προαιρετικές Ρυθμίσεις (Multi-Tenancy, OIDC, SMTP, Web Push)

@@ -59,6 +59,11 @@ func main() {
 	}
 	log.Println("Connected to default database")
 
+	// Apply pending database migrations before seeding or serving requests
+	if err := db.RunMigrations(ctx, pool, "db/migrations"); err != nil {
+		log.Fatalf("failed to run database migrations: %v", err)
+	}
+
 	// Initialize Catalog DB (if multi-tenant)
 	var catalogQueries *catalog.Queries
 	if !cfg.SingleTenant {
