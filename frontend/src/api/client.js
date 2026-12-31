@@ -2,11 +2,12 @@ import axios from 'axios';
 
 /**
  * Centralized Axios instance.
- * Uses VITE_API_URL env var with fallback to localhost for development.
+ * Uses VITE_API_URL when set, empty relative base URL in production (for reverse proxy /api/*),
+ * and http://localhost:8080 fallback only in Vite dev mode.
  * All API calls should use relative paths (e.g., '/api/clients').
  */
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080',
+  baseURL: import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8080' : ''),
   headers: {
     'Content-Type': 'application/json',
   },

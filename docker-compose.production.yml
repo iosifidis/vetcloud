@@ -90,7 +90,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile  # multi-stage: node build + nginx serve
       args:
-        VITE_API_URL: https://vetcloud.gr  # override per deployment in .env.production
+        VITE_API_URL: ${VITE_API_URL:-}
     container_name: vetcloud-frontend
     restart: always
     depends_on:

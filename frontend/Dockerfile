@@ -12,13 +12,12 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-# Pass API URL at build time (Vite bakes it into the bundle)
-# Override with: docker build --build-arg VITE_API_URL=https://vetcloud.gr
-ARG VITE_API_URL=http://localhost:8080
-ENV VITE_API_URL=$VITE_API_URL
-
 # Copy source and build
 COPY . .
+
+# Pass API URL at build time (empty = relative '/api/*' via reverse proxy)
+ARG VITE_API_URL=
+ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
 # =============================================================================
