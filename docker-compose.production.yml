@@ -120,7 +120,7 @@ services:
     environment:
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is required}
     volumes:
-      - ./Caddyfile.production:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile.production:/etc/caddy/Caddyfile:ro  # για multi-tenant wildcard SSL: ./Caddyfile.wildcard
       - caddy_data:/data
       - caddy_config:/config
       - caddy_logs:/var/log/caddy

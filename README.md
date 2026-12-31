@@ -49,7 +49,8 @@ vetcloud/
 │   ├── ARCHITECTURE.md       # Τεχνική αρχιτεκτονική
 │   └── screenshots/          # Φάκελος για στιγμιότυπα οθόνης του manual
 ├── Caddyfile                 # Reverse proxy (Development / Local)
-├── Caddyfile.production      # Reverse proxy (Production HTTPS)
+├── Caddyfile.production      # Reverse proxy (Single-domain Production HTTPS)
+├── Caddyfile.wildcard        # Reverse proxy (Multi-tenant Wildcard SSL / Cloudflare)
 ├── docker-compose.yml        # Τοπική εκκίνηση (Single-Tenant default)
 └── docker-compose.production.yml
 ```
