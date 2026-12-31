@@ -70,12 +70,13 @@ cp .env.example .env
 - `JWT_SECRET`: τυχαία συμβολοσειρά τουλάχιστον 32 χαρακτήρων (`openssl rand -hex 32`)
 - `CRYPTO_KEY` (ή `ENCRYPTION_KEY`): ακριβώς 64 hex χαρακτήρες (`openssl rand -hex 32`)
 - `POSTGRES_PASSWORD`: ισχυρός κωδικός βάσης δεδομένων
-- **Πρώτος Admin (προαιρετικά, μόνο αν η βάση έχει 0 χρήστες):**
+- **Πρώτος Admin / Initial Admin Bootstrap (προαιρετικά, μόνο αν η βάση έχει 0 χρήστες):**
   ```env
   INITIAL_ADMIN_USERNAME=admin
   INITIAL_ADMIN_EMAIL=admin@clinic.gr
   INITIAL_ADMIN_PASSWORD=change-this-strong-password
   ```
+  > **Σημείωση:** Το migration `000002_seed_data.up.sql` εισάγει δοκιμαστικούς χρήστες (`vet1`, `vet2`, `admin` με κωδικό `password`). Επειδή το `INITIAL_ADMIN_*` εκτελείται **μόνο όταν ο πίνακας `users` είναι άδειος (0 εγγραφές)**, σε βάσεις που έχουν ήδη τα seed data είτε διαγράψτε τους demo χρήστες (`DELETE FROM users WHERE username IN ('vet1', 'vet2', 'admin');`) και επανεκκινήστε το backend για καθαρό bootstrap, είτε αλλάξτε άμεσα τον κωδικό του `admin` μετά τη σύνδεση.
 
 ### 2. Εκκίνηση υπηρεσιών
 
@@ -95,6 +96,43 @@ docker compose up -d --build
 for f in backend-go/db/migrations/*.up.sql; do
   docker compose exec -T db psql -U admin -d pims_db < "$f"
 done
+```
+
+#### Backfill `schema_migrations` (για προϋπάρχουσες βάσεις)
+
+Αν τα migrations είχαν εφαρμοστεί χειροκίνητα με `psql` πριν προστεθούν τα αυτόματα migrations, καταχωρίστε τα στον πίνακα `schema_migrations` ώστε να μην ξανατρέξουν:
+
+```sql
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  version TEXT PRIMARY KEY,
+  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO schema_migrations (version) VALUES
+  ('000001_init_schema.up.sql'),
+  ('000002_seed_data.up.sql'),
+  ('000003_catalog.up.sql'),
+  ('000004_oidc.up.sql'),
+  ('000005_enhanced_core.up.sql'),
+  ('000006_vaccinations.up.sql'),
+  ('000007_inventory.up.sql'),
+  ('000008_billing.up.sql'),
+  ('000009_notifications.up.sql')
+ON CONFLICT (version) DO NOTHING;
+```
+
+#### Firewall (`ferm` / Docker bridge)
+
+Αν τα Docker containers αποτυγχάνουν σε DNS resolution ή πρόσβαση στο internet κατά το build ή τα ACME challenges, βεβαιωθείτε ότι στο `chain FORWARD` του firewall (`ferm`) επιτρέπονται οι συνδέσεις `ESTABLISHED,RELATED` και τα Docker bridge interfaces (`docker0`, `br-+`):
+
+```ferm
+chain FORWARD {
+    policy DROP;
+    mod state state INVALID DROP;
+    mod state state (ESTABLISHED RELATED) ACCEPT;
+    interface (docker0 br-+) ACCEPT;
+    outerface (docker0 br-+) ACCEPT;
+}
 ```
 
 ---
